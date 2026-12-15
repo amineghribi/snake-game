@@ -126,7 +126,8 @@ function rummyRender(){
 async function rummyDraw(source){
   if(busy||!current)return;
   busy=true;rummyRender();
-  try{view=await rpc('rummy_draw',{p_code:current.code,p_token:current.token,p_source:source});rummyResetBuilder();rummyRender();rummySetMessage('Card drawn. Select one card to discard, or build a declaration.');}
+  const seq=++viewRequest;
+  try{const updated=await rpc('rummy_draw',{p_code:current.code,p_token:current.token,p_source:source});if(seq===viewRequest)view=updated;rummyResetBuilder();rummyRender();rummySetMessage('Card drawn. Select one card to discard, or build a declaration.');}
   catch(e){rummySetMessage(e.message,true);}
   finally{busy=false;rummyRender();}
 }
@@ -142,11 +143,13 @@ function rummyAddGroup(type){
 async function rummyDiscard(declareHand){
   if(busy||!current||!rummySelectedDiscard)return;
   busy=true;rummyRender();
+  const seq=++viewRequest;
   try{
-    view=await rpc('rummy_discard',{
+    const updated=await rpc('rummy_discard',{
       p_code:current.code,p_token:current.token,p_card_id:rummySelectedDiscard,
       p_declare:!!declareHand,p_groups:declareHand?rummyGroups:[]
     });
+    if(seq===viewRequest)view=updated;
     rummyResetBuilder();rummyRender();
     rummySetMessage(declareHand?'Valid declaration! You won the round.':'Card discarded. The next player can draw.');
   }catch(e){rummySetMessage(e.message,true);}
