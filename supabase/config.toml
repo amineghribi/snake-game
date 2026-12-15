@@ -1,2 +1,5 @@
 [functions.chess]
 verify_jwt = false
+
+[functions.snake-arena]
+verify_jwt = false
