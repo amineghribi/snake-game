@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#092f27"><title>Chkobba Tunisia — Play with friends</title>
+<meta name="theme-color" content="#092f27"><title>Tunisian Cards — Chkobba & Rummy</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--felt:#0d493b;--felt2:#08372e;--gold:#e9c878;--cream:#fff8e9;--ink:#18221f;--muted:#b8c9c1}
@@ -12,16 +12,51 @@ button,input{font:inherit}button{cursor:pointer;border:0;border-radius:13px;padd
 .panel{background:#ffffff0b;border:1px solid #ffffff1b;border-radius:22px;padding:22px;box-shadow:0 20px 60px #0003}.hero{text-align:center;max-width:650px;margin:8vh auto 0}.hero h1{font-size:clamp(36px,7vw,62px);line-height:1.02;margin:8px 0 14px;letter-spacing:-.06em}.hero h1 em{font-style:normal;color:var(--gold)}.hero p{color:var(--muted);line-height:1.6;margin:0 auto 24px}.form{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:540px;margin:20px auto 0}.form input{min-width:0;width:100%;padding:14px 15px;border:1px solid #ffffff2b;border-radius:12px;background:#071f1b;color:white;outline:none}.form input:focus{border-color:var(--gold)}.form .wide{grid-column:1/-1}.hint{font-size:12px;color:var(--muted);margin-top:16px}.error{color:#ffb6a9;min-height:22px;margin-top:12px}.hidden{display:none!important}
 .gamehead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}.roomcode{font-size:22px;color:var(--gold);font-weight:950;letter-spacing:.12em}.status{color:var(--muted);font-size:13px}.scoreline{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:10px 0 16px}.score{background:#0003;border:1px solid #ffffff20;padding:10px 16px;border-radius:14px;text-align:center;min-width:120px}.score strong{display:block;font-size:23px;color:var(--gold)}.score small{color:var(--muted)}
 .table{background:linear-gradient(145deg,var(--felt),var(--felt2));border:8px solid #6a482c;border-radius:28px;padding:20px 14px;min-height:210px;box-shadow:inset 0 0 0 2px #d3a86655,0 18px 40px #0005}.tablelabel{text-align:center;color:#d4e3d9;font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:12px}.cards{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:9px;min-height:135px}.playingcard{width:70px;height:100px;background:var(--cream);color:#1c2523;border-radius:9px;box-shadow:0 5px 12px #0005;display:flex;flex-direction:column;justify-content:space-between;padding:7px;font-weight:900;position:relative;border:1px solid #d8cfbd;user-select:none}.playingcard.red{color:#bd302c}.playingcard .rank{font-size:19px;line-height:1}.playingcard .suit{font-size:26px;text-align:center;line-height:1}.playingcard .corner{font-size:10px;align-self:flex-end;transform:rotate(180deg)}.playingcard .center{font-size:30px;text-align:center}.handarea{margin-top:18px}.handtitle{text-align:center;color:var(--muted);font-size:12px;margin-bottom:10px}.hand{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.hand .playingcard{width:80px;height:114px;cursor:pointer;transition:transform .15s,box-shadow .15s}.hand .playingcard:hover{transform:translateY(-8px);box-shadow:0 12px 20px #0007}.hand .playingcard:focus{outline:3px solid var(--gold)}.players{display:flex;justify-content:space-between;gap:10px;margin:14px 2px;color:var(--muted);font-size:13px}.players .active{color:var(--gold);font-weight:900}.log{text-align:center;color:var(--muted);font-size:13px;margin:16px 0 4px;min-height:20px}.scorehistory{margin-top:14px;background:#0002;border:1px solid #ffffff18;border-radius:14px;padding:12px 14px}.scorehistory h3{margin:0 0 8px;color:var(--gold);font-size:12px;letter-spacing:.12em;text-transform:uppercase}.scorehistory ol{list-style:none;padding:0;margin:0;display:grid;gap:6px}.scorehistory li{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:#d9e5de;border-bottom:1px solid #ffffff10;padding:5px 0}.scorehistory li:last-child{border:0}.scorehistory .pts{color:var(--gold);white-space:nowrap;font-weight:800}.flycard{position:fixed!important;z-index:9999;pointer-events:none;margin:0!important;transition:transform .58s cubic-bezier(.2,.8,.2,1),opacity .58s ease;will-change:transform,opacity}.playingcard.eaten{animation:eaten .48s ease forwards}@keyframes eaten{to{transform:scale(.35) rotate(12deg);opacity:0}}.footer{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px}.tiny{font-size:11px;color:#9db2a8;text-align:center;margin-top:24px;line-height:1.6}
+.game-select{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px auto;max-width:620px;text-align:left}
+.game-choice{background:#ffffff0b;color:var(--cream);border:1px solid #ffffff2a;padding:18px;border-radius:18px;text-align:left;min-height:130px}
+.game-choice.selected{border:2px solid var(--gold);background:#e9c87812;box-shadow:0 0 0 2px #e9c87820}
+.game-choice .game-icon{font-size:30px;display:block;margin-bottom:8px}.game-choice strong{display:block;color:var(--gold);font-size:18px}.game-choice small{display:block;color:var(--muted);font-weight:500;line-height:1.45;margin-top:5px}
+.game-options{max-width:540px;margin:0 auto 12px;text-align:left;color:var(--muted);font-size:13px}
+.game-options select{width:100%;margin-top:7px;padding:12px;border-radius:12px;border:1px solid #ffffff2b;background:#071f1b;color:white}
+.rummy-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.rummy-players,.rummy-scores{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+.rummy-player,.rummy-score{background:#0003;border:1px solid #ffffff20;border-radius:13px;padding:10px;text-align:center;min-width:0}
+.rummy-player.active{border-color:var(--gold);background:#e9c87816}
+.rummy-player strong,.rummy-score strong{display:block;color:var(--gold);font-size:14px;overflow-wrap:anywhere}
+.rummy-player small,.rummy-score span{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+.rummy-piles{display:flex;justify-content:center;align-items:center;gap:18px;flex-wrap:wrap}
+.rummy-pile{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:115px}
+.rummy-pile button{min-width:115px;min-height:88px;background:#071f1b;color:white;border:1px solid #ffffff30}
+.rummy-pile .pile-card{pointer-events:none}
+.rummy-controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+.rummy-controls button.active{outline:2px solid var(--gold);background:#e9c87820}
+.rummy-hand{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin-top:12px}
+.rummy-hand .playingcard{width:66px;height:94px;cursor:pointer}
+.rummy-card.grouped{opacity:.48;filter:saturate(.5)}
+.rummy-card.group-picked{outline:3px solid #6bd6a6;transform:translateY(-7px)}
+.rummy-card.discard-picked{outline:3px solid var(--gold);transform:translateY(-8px)}
+.rummy-groups{display:grid;gap:7px;margin-top:12px}
+.rummy-group{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0003;border:1px solid #ffffff1b;border-radius:12px;padding:9px 11px;font-size:12px}
+.rummy-group small{color:var(--muted);overflow-wrap:anywhere;flex:1}
+.rummy-log{text-align:center;min-height:24px;color:var(--muted);font-size:13px;margin-top:12px}
+.rummy-log.error{color:#ffb6a9}
+.rummy-hand-disabled{opacity:.85}
+@media(max-width:560px){.game-select{grid-template-columns:1fr}.game-choice{min-height:0}.rummy-players,.rummy-scores{grid-template-columns:repeat(2,minmax(0,1fr))}.rummy-hand .playingcard{width:55px;height:80px;padding:5px}.rummy-hand .playingcard .center{font-size:21px}.rummy-group{flex-wrap:wrap}}
 @media(max-width:560px){.wrap{padding:16px 12px 36px}.panel{padding:15px}.hero{margin-top:5vh}.form{grid-template-columns:1fr}.form .wide{grid-column:auto}.playingcard{width:58px;height:84px;padding:5px}.playingcard .suit{font-size:21px}.playingcard .center{font-size:24px}.hand .playingcard{width:68px;height:98px}.table{padding:16px 8px;min-height:175px}.cards{gap:6px}.top{margin-bottom:18px}}
 </style>
 </head>
 <body><main class="wrap">
 <header class="top"><div class="brand">TUNISIAN CARDS<span>CHKOBBA <span style="display:inline;color:var(--gold)">♠</span></span></div><div class="badge">PLAY WITH FRIENDS · ONLINE</div></header>
 <section id="lobby" class="hero panel">
-<div class="badge">🇹🇳 THE CLASSIC TUNISIAN CARD GAME</div><h1>One table.<br><em>Your friends.</em></h1>
-<p>Create a private room, share its code, and play Chkobba together in real time. No account required.</p>
+<div class="badge">🇹🇳 TUNISIAN CARDS · MULTIPLAYER</div><h1>Choose your<br><em>next game.</em></h1>
+<p>Pick a card game, create a private room, and invite your friends with a six-character code.</p>
+<div class="game-select">
+<button type="button" class="game-choice selected" data-game="chkobba"><span class="game-icon">🂡</span><strong>Chkobba</strong><small>The classic Tunisian capture game · 2 players</small></button>
+<button type="button" class="game-choice" data-game="rummy"><span class="game-icon">🃏</span><strong>Rummy · 13 cards</strong><small>Build sets and sequences · 2–4 players</small></button>
+</div>
+<div id="rummyOptions" class="game-options hidden"><label for="rummyMaxPlayers">Players in your Rummy room</label><select id="rummyMaxPlayers"><option value="2">2 players</option><option value="3">3 players</option><option value="4">4 players</option></select></div>
 <div class="form"><input id="nickname" maxlength="18" placeholder="Your nickname" autocomplete="nickname"><button id="create" class="primary">Create a room</button><input id="roomcode" class="wide" maxlength="6" placeholder="Enter room code" autocapitalize="characters"><button id="join" class="secondary wide">Join a room</button></div>
-<div id="lobbyError" class="error" role="alert"></div><div class="hint">For now, this first version supports 2 players · 1 vs 1.</div>
+<div id="lobbyError" class="error" role="alert"></div><div class="hint" id="lobbyHint">Chkobba supports 2 players. Rummy supports 2–4 players.</div>
 </section>
 <section id="game" class="hidden">
 <div class="gamehead panel"><div><div class="status" id="roomStatus">WAITING FOR PLAYER</div><div class="roomcode" id="roomLabel">ROOM ------</div></div><div style="display:flex;gap:8px"><button id="copy" class="secondary">Copy invite</button><button id="leave" class="secondary">Leave</button></div></div>
@@ -31,33 +66,55 @@ button,input{font:inherit}button{cursor:pointer;border:0;border-radius:13px;padd
 <div class="handarea panel"><div class="handtitle" id="handTitle">YOUR CARDS · TAP A CARD TO PLAY</div><div id="myHand" class="hand"></div><div id="gameLog" class="log">Waiting for the other player…</div></div>
 <div class="footer"><button id="refresh" class="secondary">Refresh game</button><button id="rematch" class="primary hidden">Back to lobby</button></div>
 </section>
-<div class="tiny">Chkobba Tunisia · Made for friends · Your room is private to people with its code.</div>
+<section id="rummyGame" class="hidden">
+<div class="gamehead panel rummy-top"><div><div class="status" id="rummyStatus">WAITING FOR PLAYERS</div><div class="roomcode" id="rummyRoomLabel">ROOM ------</div><div class="status" id="rummyTurn">Waiting for players</div></div><div style="display:flex;gap:8px"><button id="copy" class="secondary">Copy invite</button><button id="leave" class="secondary">Leave</button></div></div>
+<div id="rummyPlayers" class="rummy-players"></div>
+<div id="rummyScores" class="rummy-scores"></div>
+<div class="table"><div class="tablelabel">Stock & discard pile</div><div class="rummy-piles">
+<div class="rummy-pile"><button id="rummyDrawStock" class="secondary">Draw stock</button><small id="rummyStockCount" class="status">0 cards</small></div>
+<div class="rummy-pile"><div id="rummyDiscardTop"></div><button id="rummyDrawDiscard" class="secondary">Take discard</button></div>
+</div></div>
+<div class="handarea panel">
+<div class="handtitle" id="rummyHandTitle">YOUR HAND</div>
+<div class="handtitle" id="rummyHandCount">13 cards</div>
+<div id="rummyHand" class="rummy-hand"></div>
+<div class="rummy-controls"><button id="rummyModeDiscard" class="secondary active">Select discard</button><button id="rummyModeGroups" class="secondary">Build groups</button></div>
+<div id="rummyGroupHint" class="hint">Choose a card to discard.</div>
+<div id="rummyGroupTools" class="rummy-controls hidden"><button id="rummyMakeSequence" class="secondary">Add sequence</button><button id="rummyMakeSet" class="secondary">Add set</button><button id="rummyUndoGroup" class="secondary">Undo group</button></div>
+<div id="rummyGroups" class="rummy-groups"></div>
+<div class="rummy-controls"><button id="rummyDiscardBtn" class="primary" disabled>Discard selected card</button><button id="rummyDeclareBtn" class="primary" disabled>Declare hand</button></div>
+<div id="rummyLog" class="rummy-log" role="status">Draw a card when it is your turn.</div>
+</div>
+<div class="footer"><button id="rummyRematch" class="primary hidden">Back to lobby</button></div>
+</section>
+<div class="tiny">Tunisian Cards · Made for friends · Private rooms with shareable codes.</div>
 </main>
 <script>
 const SUPABASE_URL='https://deyltugpgdppcckxepgy.supabase.co';
 const SUPABASE_KEY='sb_publishable_ZNXJyh505fFgyF2sVQl63Q_knRyWBB9';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
-let current=null,channel=null,view=null,busy=false,viewRequest=0;
+let current=null,channel=null,view=null,busy=false,viewRequest=0,selectedGame='chkobba';
 const suits={clubs:'♣',diamonds:'♦',hearts:'♥',spades:'♠'};
 const rankName={A:'A',J:'J',Q:'Q',K:'K'};
 function err(msg){$('lobbyError').textContent=msg||''}
 function cardNode(c,clickable=false){const el=document.createElement('button');el.type='button';el.className='playingcard '+(['hearts','diamonds'].includes(c.suit)?'red':'');el.dataset.cardId=c.id;el.disabled=!clickable||busy;el.innerHTML='<span class="rank">'+(rankName[c.rank]||c.rank)+'</span><span class="center">'+suits[c.suit]+'</span><span class="corner">'+(rankName[c.rank]||c.rank)+'</span>';if(clickable)el.addEventListener('click',()=>play(c.id));return el}
-function showGame(){ $('lobby').classList.add('hidden');$('game').classList.remove('hidden'); }
-function showLobby(){ $('game').classList.add('hidden');$('lobby').classList.remove('hidden'); if(channel)sb.removeChannel(channel);channel=null;current=null;view=null; }
+function showGame(){ $('lobby').classList.add('hidden');$('game').classList.toggle('hidden',current?.gameType==='rummy');$('rummyGame').classList.toggle('hidden',current?.gameType!=='rummy'); }
+function showLobby(){ $('game').classList.add('hidden');$('rummyGame').classList.add('hidden');$('lobby').classList.remove('hidden'); if(channel)sb.removeChannel(channel);channel=null;current=null;view=null;viewRequest++; }
 async function rpc(name,args){const {data,error}=await sb.rpc(name,args);if(error)throw error;return data}
-async function createRoom(){try{err('');const name=$('nickname').value.trim();if(!name)throw Error('Enter your nickname first.');const data=await rpc('chk_create_room',{p_name:name});current={code:data.code,token:data.token};localStorage.setItem('chk_session',JSON.stringify(current));await loadRoom();}catch(e){err(e.message)}}
-async function joinRoom(){try{err('');const name=$('nickname').value.trim(),code=$('roomcode').value.trim().toUpperCase();if(!name)throw Error('Enter your nickname first.');if(code.length!==6)throw Error('Enter the 6-character room code.');const data=await rpc('chk_join_room',{p_code:code,p_name:name});current={code:data.code,token:data.token};localStorage.setItem('chk_session',JSON.stringify(current));await loadRoom();}catch(e){err(e.message)}}
-async function refreshRoom(){if(!current)return null;const seq=++viewRequest;const data=await rpc('chk_get_room',{p_code:current.code,p_token:current.token});if(seq===viewRequest){view=data;render()}return data;}
-async function loadRoom(){if(!current)return;const seq=++viewRequest;const data=await rpc('chk_get_room',{p_code:current.code,p_token:current.token});if(seq!==viewRequest)return;view=data;showGame();render();subscribe();}
+async function createRoom(){try{err('');const name=$('nickname').value.trim();if(!name)throw Error('Enter your nickname first.');const gameType=selectedGame;const data=gameType==='rummy'?await rpc('rummy_create_room',{p_name:name,p_max_players:Number($('rummyMaxPlayers').value)}):await rpc('chk_create_room',{p_name:name});current={code:data.code,token:data.token,gameType};localStorage.setItem('chk_session',JSON.stringify(current));await loadRoom();}catch(e){err(e.message)}}
+async function joinRoom(){try{err('');const name=$('nickname').value.trim(),code=$('roomcode').value.trim().toUpperCase();if(!name)throw Error('Enter your nickname first.');if(code.length!==6)throw Error('Enter the 6-character room code.');const gameType=selectedGame;const data=gameType==='rummy'?await rpc('rummy_join_room',{p_code:code,p_name:name}):await rpc('chk_join_room',{p_code:code,p_name:name});current={code:data.code,token:data.token,gameType};localStorage.setItem('chk_session',JSON.stringify(current));await loadRoom();}catch(e){err(e.message)}}
+async function refreshRoom(){if(!current)return null;const seq=++viewRequest;const data=await rpc(current.gameType==='rummy'?'rummy_get_room':'chk_get_room',{p_code:current.code,p_token:current.token});if(seq===viewRequest){view=data;if(current.gameType==='rummy')rummyRender();else render()}return data;}
+async function loadRoom(){if(!current)return;if(current.gameType==='rummy')return rummyLoadRoom();const seq=++viewRequest;const data=await rpc('chk_get_room',{p_code:current.code,p_token:current.token});if(seq!==viewRequest)return;view=data;showGame();render();subscribe();}
 function subscribe(){if(channel)sb.removeChannel(channel);channel=sb.channel('room-'+current.code).on('postgres_changes',{event:'UPDATE',schema:'public',table:'chk_rooms'},async payload=>{if(payload.new?.code===current.code){try{await refreshRoom()}catch(e){$('gameLog').textContent=e.message}}}).subscribe();}
 function render(){if(!view)return;const p=view.public||{},players=p.players||[];$('roomLabel').textContent='ROOM '+view.code;$('roomStatus').textContent=view.status==='waiting'?'WAITING FOR PLAYER':view.status==='finished'?'ROUND FINISHED':'LIVE GAME';$('name1').textContent=players[0]?.name||'Player 1';$('name2').textContent=players[1]?.name||'Waiting…';$('score1').textContent=(p.scores||[0,0])[0];$('score2').textContent=(p.scores||[0,0])[1];$('player1').textContent=(players[0]?.name||'Seat 1')+(p.turn===1?' · YOUR TURN':'');$('player2').textContent=(players[1]?.name||'Seat 2')+(p.turn===2?' · YOUR TURN':'');$('player1').className=p.turn===1?'active':'';$('player2').className=p.turn===2?'active':'';$('tableCards').replaceChildren(...(p.table||[]).map(c=>cardNode(c)));const canPlay=view.status==='playing' && Number(p.turn)===Number(view.seat) && !busy;$('myHand').replaceChildren(...(view.my_hand||[]).map(c=>cardNode(c,canPlay)));$('handTitle').textContent=view.status==='waiting'?'WAITING FOR A FRIEND TO JOIN':view.status==='finished'?'ROUND FINISHED':canPlay?'YOUR TURN · TAP A CARD TO PLAY':'WAITING FOR YOUR OPPONENT';$('gameLog').textContent=p.last_action||'Have fun!';const entries=p.score_log||[];$('scoreLog').replaceChildren(...(entries.length?entries.slice().reverse().slice(0,10).map(entry=>{const li=document.createElement('li'),label=document.createElement('span'),pts=document.createElement('span');label.textContent=entry.action||'Move';pts.className='pts';pts.textContent=(entry.scores||p.scores||[0,0]).join(' – ');li.append(label,pts);return li;}):[(()=>{const li=document.createElement('li');li.textContent='Waiting for the first move…';return li;})()]));$('rematch').classList.toggle('hidden',view.status!=='finished');}
 function animateCardTo(source,destination,delay=0,fade=false){if(!source||!destination)return;const a=source.getBoundingClientRect(),b=destination.getBoundingClientRect(),clone=source.cloneNode(true);clone.classList.add('flycard');clone.disabled=true;clone.style.left=a.left+'px';clone.style.top=a.top+'px';clone.style.width=a.width+'px';clone.style.height=a.height+'px';clone.style.transform='translate(0,0) scale(1)';document.body.appendChild(clone);requestAnimationFrame(()=>setTimeout(()=>{clone.style.transform='translate('+(b.left+b.width/2-a.left-a.width/2)+'px,'+(b.top+b.height/2-a.top-a.height/2)+'px) scale('+(fade?.35:.78)+')';clone.style.opacity=fade?'0':'.95';},delay));setTimeout(()=>clone.remove(),850)}
 async function play(id){if(busy||!current||!view||view.status!=='playing'||Number(view.public?.turn)!==Number(view.seat))return;const handCard=[...$('myHand').children].find(el=>el.dataset.cardId===id);const tableEl=$('tableCards'),tableNodes=[...tableEl.children],target=tableEl.getBoundingClientRect();const beforeCaptured=new Set((view.my_captured||[]).map(c=>c.id));busy=true;render();const seq=++viewRequest;try{const updated=await rpc('chk_play_card',{p_code:current.code,p_token:current.token,p_card_id:id});if(seq===viewRequest){const newlyCaptured=(updated.my_captured||[]).filter(c=>!beforeCaptured.has(c.id)&&c.id!==id);if(handCard?.isConnected)animateCardTo(handCard,target);newlyCaptured.forEach((card,i)=>{const node=tableNodes.find(el=>el.dataset.cardId===card.id);if(node?.isConnected)animateCardTo(node,target,70+i*45,true)});view=updated;render();$('gameLog').textContent=newlyCaptured.length?'Captured '+newlyCaptured.length+' table card(s).':'Card played · no table cards captured.'}}catch(e){const message=e?.message||'Could not play that card. Please refresh and try again.';try{await refreshRoom()}catch(_){}$('gameLog').textContent='Move not accepted: '+message}finally{busy=false;render()}}
 $('create').onclick=createRoom;$('join').onclick=joinRoom;$('roomcode').addEventListener('input',e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,''));
-$('copy').onclick=async()=>{const link=location.origin+location.pathname+'?room='+current.code;try{await navigator.clipboard.writeText('Join my Chkobba room '+current.code+' : '+link);$('copy').textContent='Copied!';setTimeout(()=>$('copy').textContent='Copy invite',1800)}catch(e){prompt('Copy this invite:',link)}};
+$('copy').onclick=async()=>{const link=location.origin+location.pathname+'?room='+current.code+'&game='+(current.gameType||'chkobba');try{await navigator.clipboard.writeText('Join my '+(current.gameType==='rummy'?'Rummy':'Chkobba')+' room '+current.code+' : '+link);$('copy').textContent='Copied!';setTimeout(()=>$('copy').textContent='Copy invite',1800)}catch(e){prompt('Copy this invite:',link)}};
 $('leave').onclick=()=>{localStorage.removeItem('chk_session');history.replaceState({},'',location.pathname);showLobby()};
-$('refresh').onclick=async()=>{try{view=await rpc('chk_get_room',{p_code:current.code,p_token:current.token});render()}catch(e){$('gameLog').textContent=e.message}};
+$('refresh').onclick=async()=>{try{await refreshRoom()}catch(e){$('gameLog').textContent=e.message}};
 $('rematch').onclick=()=>{localStorage.removeItem('chk_session');showLobby()};
-(async()=>{const q=new URLSearchParams(location.search).get('room');if(q)$('roomcode').value=q;const saved=localStorage.getItem('chk_session');if(saved){try{current=JSON.parse(saved);await loadRoom()}catch(e){localStorage.removeItem('chk_session');err('Previous room expired. Create or join a room again.')}}})();
-</script></body></html>
+document.querySelectorAll('.game-choice').forEach(btn=>btn.addEventListener('click',()=>{selectedGame=btn.dataset.game;document.querySelectorAll('.game-choice').forEach(x=>x.classList.toggle('selected',x===btn));$('rummyOptions').classList.toggle('hidden',selectedGame!=='rummy');$('lobbyHint').textContent=selectedGame==='rummy'?'Rummy uses 13 cards per player and supports 2–4 players.':'Chkobba supports 2 players.';}));
+window.addEventListener('load',async()=>{const params=new URLSearchParams(location.search);const q=params.get('room');if(q)$('roomcode').value=q;const game=params.get('game');if(game==='rummy'){selectedGame='rummy';document.querySelector('[data-game="rummy"]').click();}const saved=localStorage.getItem('chk_session');if(saved){try{current=JSON.parse(saved);current.gameType=current.gameType||'chkobba';selectedGame=current.gameType;document.querySelector('[data-game="'+selectedGame+'"]').click();await loadRoom()}catch(e){localStorage.removeItem('chk_session');err('Previous room expired. Create or join a room again.')}}});
+</script><script src="./rummy.js"></script></body></html>
