@@ -11,7 +11,7 @@ if (!fs.existsSync(htmlPath)) {
 
 const html = fs.readFileSync(htmlPath, "utf8");
 const requiredModes = ["chkobba", "rummy", "kharbga", "chess"];
-const missingModes = requiredModes.filter((mode) => !html.includes(`data-game="${mode}"`));
+const missingModes = requiredModes.filter((mode) => !html.includes('data-game="' + mode + '"'));
 if (missingModes.length) {
   console.error("Missing game selectors:", missingModes.join(", "));
   process.exit(1);
@@ -22,8 +22,7 @@ if (/service_role|sb_secret_/i.test(html)) {
   process.exit(1);
 }
 
-// Catch duplicate static IDs before game scripts bind event handlers to ambiguous nodes.
-const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map((match) => match[1]);
+const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map((match) => match[1]);
 const seenIds = new Set();
 const duplicateIds = new Set();
 for (const id of ids) {
@@ -35,10 +34,9 @@ if (duplicateIds.size) {
   process.exit(1);
 }
 
-// Fail early if a locally hosted client script is referenced but missing from the repo.
-const localScripts = [...html.matchAll(/<script\\b[^>]*\\bsrc=["']([^"']+)["'][^>]*>/gi)]
+const localScripts = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)]
   .map((match) => match[1])
-  .filter((src) => !/^(?:[a-z]+:)?\\/\\//i.test(src) && !src.startsWith("data:"));
+  .filter((src) => !/^(?:[a-z]+:)?\/\//i.test(src) && !src.startsWith("data:"));
 const missingScripts = localScripts.filter((src) => {
   const cleanSrc = src.split(/[?#]/, 1)[0];
   const resolved = path.resolve(process.cwd(), cleanSrc);
@@ -51,11 +49,12 @@ if (missingScripts.length) {
 
 const rootJs = fs.readdirSync(".").filter((file) => file.endsWith(".js"));
 const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "game-platform-check-"));
-const inlineScripts = [...html.matchAll(/<script\\b(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+const inlineScripts = [...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
+const localScriptFiles = localScripts.map((src) => src.split(/[?#]/, 1)[0].replace(/^\.\//, ""));
+const filesToCheck = [...new Set([...rootJs, ...localScriptFiles])];
 
-const filesToCheck = [...new Set([...rootJs, ...localScripts.map((src) => src.split(/[?#]/, 1)[0].replace(/^\\.\\//, ""))])];
 for (let i = 0; i < inlineScripts.length; i += 1) {
-  const file = path.join(tempDir, `inline-${i + 1}.js`);
+  const file = path.join(tempDir, "inline-" + (i + 1) + ".js");
   fs.writeFileSync(file, inlineScripts[i][1]);
   filesToCheck.push(file);
 }
@@ -65,12 +64,13 @@ for (const file of filesToCheck) {
   const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
   if (result.status !== 0) {
     failed = true;
-    console.error(`\\nSyntax check failed: ${file}\\n${result.stderr || result.stdout}`);
+    console.error("\nSyntax check failed: " + file + "\n" + (result.stderr || result.stdout));
   } else {
-    console.log(`OK: ${file}`);
+    console.log("OK: " + file);
   }
 }
 
 fs.rmSync(tempDir, { recursive: true, force: true });
 if (failed) process.exit(1);
-console.log(`Validated ${filesToCheck.length} JavaScript file(s), ${seenIds.size} unique HTML IDs, local script references, and required game selectors.`);
+console.log("Validated " + filesToCheck.length + " JavaScript file(s), " + seenIds.size +
+  " unique HTML IDs, local script references, and required game selectors.");
