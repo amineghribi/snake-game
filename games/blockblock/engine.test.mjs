@@ -143,10 +143,11 @@ test("a completed build-slot line clears tiles and preserves the remaining hand 
   state.tiles = Array.from({length:9},(_,i)=>({
     id:`row-${i+2}`,type:"I",owner:2,cells:[{x:i+2,y:5}],
   }));
-  const selected = state.hands[1].find(card=>card.type==="I");
-  assert.ok(selected);
+  const selected = state.hands[1][0];
+  const lineCatalog = structuredClone(catalog);
+  lineCatalog[selected.type][0] = [[0,0],[1,0]];
   const before = state.hands[1].filter(card=>card.id!==selected.id);
-  const next = placeTile(state,1,{cardId:selected.id,x:0,y:5,rotation:0},0,catalog,100,fixedRng);
+  const next = placeTile(state,1,{cardId:selected.id,x:0,y:5,rotation:0},0,lineCatalog,100,fixedRng);
   assert.equal(next.tiles.length,0);
   assert.deepEqual(next.hands[1],before);
   assert.equal(next.activeSeat,1);
