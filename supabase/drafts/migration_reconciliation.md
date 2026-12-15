@@ -145,3 +145,19 @@ One non-internal trigger was found: `chk_rooms_score_log`, a BEFORE UPDATE OF `p
 The live constraint inventory confirms cascading foreign keys from player/private game rows to `chk_rooms`, room-code uniqueness, seat uniqueness, valid room status, and max_players range 2–4. These definitions should be included in any future baseline and compared exactly, including indexes and grants.
 
 This inventory is an observed catalog snapshot only; it is not a generated full schema dump and does not identify which migration created each object.
+
+
+## Follow-up: Chkobba temporary-schema exposure assessment
+
+A focused live catalog check confirms:
+
+- All four legacy Chkobba RPCs are SECURITY DEFINER with `search_path = public`.
+- `chk_get_room` and `chk_play_card` contain unqualified relation references (`chk_rooms`, `chk_players`, `chk_private_games`). The other two use schema-qualified table references for their core operations.
+- PostgreSQL reports TEMP privilege for `anon`, `authenticated`, and `authenticator` in the current database.
+- The newer Chess RPCs use `search_path = pg_catalog, public, private` and schema-qualified table references. Kharbga/Rummy functions commonly set `public, pg_temp` and qualify key relations.
+
+This establishes a hardening gap in the legacy function definitions, but **does not establish a remotely exploitable cross-request attack**: PostgreSQL temporary objects are session-scoped, and ordinary PostgREST requests generally execute in separate transactions/sessions. Exploitability depends on whether an untrusted caller can create a temporary shadow relation and invoke the SECURITY DEFINER function in the same database session/transaction through any exposed path. No such path has been demonstrated here.
+
+Recommended safe correction remains to schema-qualify every relation and set a fixed search path that explicitly places `pg_temp` last (for example, `pg_catalog, public, pg_temp`), then validate via controlled same-session tests in a disposable environment. Do not revoke TEMP database privilege globally as a quick fix: that can affect unrelated Supabase functionality and must be evaluated separately.
+
+**No production changes were made.**
