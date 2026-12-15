@@ -38,3 +38,18 @@ Movement lanes and build slots are separate coordinate layers; the final card ca
 ## Automated tests
 
 Run with Node.js 22 or newer: `node --test games/blockblock/engine.test.mjs`.
+
+## Online backend draft
+
+The next online milestone is drafted but deliberately not applied:
+
+- `supabase/drafts/blockblock_backend.sql` creates a private game-state table and service-role-only RPCs for room creation, joining, loading, starting, and version-checked commits.
+- `supabase/functions/blockblock/index.ts` is the guest-token Edge Function. It generates room tokens server-side, validates actions through the shared engine, and returns only the requesting player's hand.
+- `supabase/functions/_shared/blockblock-engine.mjs` is the single engine source used by both the browser preview and the Edge Function.
+- `public.chk_rooms.public_state` contains only a sanitized snapshot for the existing Realtime room subscription. Full hands, deck, and discard remain in the private schema.
+
+### Production migration gate
+
+The live project currently has 24 migration-ledger entries. The repository migration history must be reconciled with that ledger before this SQL can be promoted to a migration or applied. The live `chk_rooms_game_type_check` currently permits Chkobba, Rummy, Chess, Domino, and Kharbga; the draft adds Blockblock while preserving those five values.
+
+The Edge Function currently supports create, join, get, pawn move, and resignation. Tile placement intentionally returns a controlled error until verified card footprints and blocked-lane mappings are available. No production SQL or function deployment has been performed.
