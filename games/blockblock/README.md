@@ -8,7 +8,7 @@ This folder contains the first isolated rules-engine milestone for the Blockbloc
 - Exactly one normal action per turn: move the pawn or place one card tile.
 - Opponent interaction: jump straight over an adjacent pawn if the landing square is open; if blocked, detour to either open side square.
 - Each player receives a three-card hand from the ten-card deck (I×2, T×2, L×2, J×2, P×1, K×1).
-- Normal pawn moves refresh both hands; normal tile placements consume the selected card, discard the other cards in that player's hand, and draw a fresh hand.
+- A normal pawn move discards and refreshes only the moving player's hand; normal tile placements consume the selected card, discard the other cards in that player's hand, and draw a fresh hand.
 - A completed row or column triggers a bonus action and retains the remaining hand.
 - A pawn move or tile placement counts as one action; action 100 is a draw, even if that action reaches the goal.
 - 1, 3, and 10 minute clocks; resignation; public state masks card faces and private deck/discard.
@@ -30,7 +30,7 @@ The official wording also does not unambiguously establish whether a tile crossi
 - `resign(state, seat, expectedVersion, now)`
 - `toPublicState(state)` and `toPlayerView(state, seat)`
 
-This milestone is engine-only. It does not alter the existing lobby, Supabase schema, Edge Functions, Vercel configuration, or production deployment.
+The separate `../blockblock-preview.html` page is a local pass-and-play board preview. It exercises pawn movement only; tile placement remains disabled until the official card geometry is verified. It is not connected to online rooms. No existing lobby, Supabase schema, Edge Functions, Vercel configuration, or production deployment is changed.
 
 
 Movement lanes and build slots are separate coordinate layers; the final card catalog must explicitly map each placed piece to the lanes it blocks.
