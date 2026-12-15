@@ -97,6 +97,27 @@ button,input{font:inherit}button{cursor:pointer;border:0;border-radius:13px;padd
 @media(max-width:560px){.game-select{grid-template-columns:1fr}}
 
 @media(max-width:560px){.game-select{grid-template-columns:1fr}}
+
+.dots-layout{max-width:720px;margin:20px auto}
+.dots-meta{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.dots-players{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+.dots-player{background:#0003;border:1px solid #ffffff22;border-radius:13px;padding:10px;text-align:center;min-width:0}
+.dots-player.active{border-color:var(--gold);background:#e9c87818}
+.dots-player strong{display:block;color:var(--gold);overflow-wrap:anywhere}
+.dots-player small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+.dots-board-wrap{background:#071f1b;border:1px solid #ffffff22;border-radius:18px;padding:12px;max-width:570px;margin:14px auto}
+.dots-board{display:grid;gap:0;width:100%;aspect-ratio:1}
+.dots-point{width:100%;height:100%;border-radius:50%;background:#fff2e3;align-self:center;justify-self:center;z-index:2;width:34%;height:34%}
+.dots-box{display:flex;align-items:center;justify-content:center;border-radius:7px;font-weight:950;font-size:clamp(10px,2.5vw,18px);min-width:0;min-height:0}
+.dots-edge{padding:0;border:0;border-radius:5px;background:#ffffff12;min-width:0;min-height:0;transition:background .12s}
+.dots-edge.horizontal{height:24%;width:100%;align-self:center}
+.dots-edge.vertical{height:100%;width:24%;justify-self:center}
+.dots-edge:not(:disabled):hover{background:#e9c87888}
+.dots-edge.filled{opacity:1}
+.dots-notice{min-height:48px;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px 14px;background:#0003;border:1px solid #ffffff1c;border-radius:12px;color:var(--cream);font-weight:700}
+.dots-options{max-width:540px;margin:0 auto 12px;text-align:left;color:var(--muted);font-size:13px}
+.dots-options select{width:100%;margin-top:7px;padding:12px;border-radius:12px;border:1px solid #ffffff2b;background:#071f1b;color:white}
+@media(max-width:520px){.dots-players{grid-template-columns:repeat(2,minmax(0,1fr))}.dots-board-wrap{padding:7px}.dots-edge.horizontal{height:30%}.dots-edge.vertical{width:30%}}
 </style>
 </head>
 <body><main class="wrap">
@@ -109,9 +130,11 @@ button,input{font:inherit}button{cursor:pointer;border:0;border-radius:13px;padd
 <button type="button" class="game-choice" data-game="rummy"><span class="game-icon">🃏</span><strong>Rummy · 13 cards</strong><small>Build sets and sequences · 2–4 players</small></button>
 <button type="button" class="game-choice" data-game="kharbga"><span class="game-icon">⚫</span><strong>Kharbga · 7×7</strong><small>Traditional Tunisian strategy · 2 players</small></button>
 <button type="button" class="game-choice" data-game="chess"><span class="game-icon">♟</span><strong>Chess Rapid · 10+0</strong><small>Standard chess · 1 vs 1 · 10 minutes each</small></button>
+<button type="button" class="game-choice" data-game="dots"><span class="game-icon">▦</span><strong>Dots and Boxes</strong><small>Complete boxes to score · 2–4 players</small></button>
 </div>
 <div id="khLobbyLang" class="hidden" style="text-align:center;margin:0 auto 12px"><button type="button" class="secondary">العربية</button></div>
 <div id="rummyOptions" class="game-options hidden"><label for="rummyMaxPlayers">Players in your Rummy room</label><select id="rummyMaxPlayers"><option value="2">2 players</option><option value="3">3 players</option><option value="4">4 players</option></select></div>
+<div id="dotsOptions" class="dots-options hidden"><label for="dotsMaxPlayers">Players in your Dots and Boxes room</label><select id="dotsMaxPlayers"><option value="2">2 players</option><option value="3">3 players</option><option value="4">4 players</option></select><div class="hint">4×4 board · Turn-based · Individual scoring</div></div>
 <div class="form"><input id="nickname" maxlength="18" placeholder="Your nickname" autocomplete="nickname"><button id="create" class="primary">Create a room</button><input id="roomcode" class="wide" maxlength="6" placeholder="Enter room code" autocapitalize="characters"><button id="join" class="secondary wide">Join a room</button></div>
 <div id="lobbyError" class="error" role="alert"></div><div class="hint" id="lobbyHint">Chkobba supports 2 players. Rummy supports 2–4 players.</div>
 </section>
@@ -179,6 +202,25 @@ button,input{font:inherit}button{cursor:pointer;border:0;border-radius:13px;padd
 <div class="chessmoves"><h3>Move history</h3><ol id="chessMoveList"><li>Waiting for the first move…</li></ol></div>
 <div class="footer"><button id="chessRefresh" class="secondary">Refresh game</button><button id="chessNewGame" class="primary hidden">Back to games</button></div>
 </section>
+
+<section id="dotsGame" class="hidden">
+  <div class="gamehead panel dots-meta">
+    <div><div class="status" id="dotsStatus">WAITING FOR PLAYERS</div><div class="roomcode" id="dotsRoomLabel">ROOM ------</div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button id="dotsLanguage" class="secondary" type="button">Français</button>
+      <button id="dotsCopy" class="secondary" type="button">Copy invite</button>
+      <button id="dotsLeave" class="secondary" type="button">Leave</button>
+    </div>
+  </div>
+  <div id="dotsPlayers" class="dots-players"></div>
+  <div class="dots-board-wrap"><div id="dotsBoard" class="dots-board" role="group" aria-label="Dots and Boxes board"></div></div>
+  <div id="dotsNotice" class="dots-notice" role="status" aria-live="polite">Waiting for players…</div>
+  <div class="footer">
+    <button id="dotsRefresh" class="secondary" type="button">Refresh</button>
+    <button id="dotsBack" class="primary hidden" type="button">Back to games</button>
+  </div>
+</section>
+
 <div id="promotionPicker" class="promotionback hidden">
 <div class="promotionbox"><strong>Choose promotion</strong><div class="promotionchoices">
 <button data-promotion="q">♕</button><button data-promotion="r">♖</button><button data-promotion="b">♗</button><button data-promotion="n">♘</button>
@@ -373,4 +415,4 @@ setInterval(chessTick,250);
 
 
 
-</script><script src="./rummy.js"></script><script src="./kharbga.js"></script></body></html>
+</script><script src="./rummy.js"></script><script src="./kharbga.js"></script><script src="./dots.js"></script></body></html>
