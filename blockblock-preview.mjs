@@ -7,6 +7,7 @@ let lastError = "";
 let interval;
 let renderedVersion = -1;
 let renderedMode = null;
+let renderedStatus = null;
 function start() {
   clearInterval(interval);
   selectedClock = Number($("clockSelect").value);
@@ -31,7 +32,7 @@ function render() {
   $("blackPlayer").classList.toggle("active", active === 2 && state.status === "playing");
   $("whiteClock").textContent = format(remaining(1));
   $("blackClock").textContent = format(remaining(2));
-  const shouldDrawBoard = renderedVersion !== state.version || renderedMode !== moveMode;
+  const shouldDrawBoard = renderedVersion !== state.version || renderedMode !== moveMode || renderedStatus !== state.status;
   if (shouldDrawBoard) {
     const moves = moveMode && state.status === "playing" ? legalPawnMoves(state, active) : [];
     const legal = new Set(moves.map(m => m.x + "," + m.y));
@@ -69,6 +70,7 @@ function render() {
     $("handCaption").textContent = "Active player sees " + view.hand.length + " card(s). The other player's hand is hidden.";
     renderedVersion = state.version;
     renderedMode = moveMode;
+    renderedStatus = state.status;
   }
   $("moveMode").disabled = state.status !== "playing";
   $("resign").disabled = state.status !== "playing";
