@@ -59,10 +59,17 @@ function validateState(state) {
   }
 
   const derivedScores = Array(state.playerCount).fill(0);
-  for (const owner of state.boxes) {
+  for (let index = 0; index < state.boxes.length; index += 1) {
+    const owner = state.boxes[index];
+    const row = Math.floor(index / state.boardSize);
+    const col = index % state.boardSize;
+    const complete = isBoxComplete(state.edges, row, col);
     if (owner !== null) {
       assertInteger(owner, "INVALID_STATE", "A box has an invalid owner.", 0, state.playerCount - 1);
+      if (!complete) fail("INVALID_STATE", "A claimed box is missing one or more edges.");
       derivedScores[owner] += 1;
+    } else if (complete) {
+      fail("INVALID_STATE", "A completed box has not been assigned to a player.");
     }
   }
   if (derivedScores.some((score, index) => score !== state.scores[index])) {
