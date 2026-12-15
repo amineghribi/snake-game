@@ -71,7 +71,7 @@ begin
     v_code := upper(substr(md5(random()::text || clock_timestamp()::text || pg_backend_pid()::text),1,6));
     exit when not exists(select 1 from public.chk_rooms r where r.code=v_code);
   end loop;
-  tok := md5(random()::text || clock_timestamp()::text || pg_backend_pid()::text) || md5(random()::text || clock_timestamp()::text);
+  tok := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
   insert into public.chk_rooms(code,status,public_state,game_type,max_players)
   values(v_code,'waiting',jsonb_build_object(
     'board',empty_board,'phase','placement','turn',1,'placed',jsonb_build_array(0,0),
@@ -100,7 +100,7 @@ begin
   if not found or r.game_type <> 'kharbga' then raise exception 'Kharbga room not found.'; end if;
   if r.status <> 'waiting' then raise exception 'This room is already full or the game has started.'; end if;
   if exists(select 1 from public.chk_players where room_id=r.id and seat=2) then raise exception 'This room is full.'; end if;
-  tok := md5(random()::text || clock_timestamp()::text || pg_backend_pid()::text) || md5(random()::text || clock_timestamp()::text);
+  tok := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
   insert into public.chk_players(room_id,token,name,seat) values(r.id,tok,trim(p_name),2);
   select state into g from public.chk_private_games where room_id=r.id for update;
   players := jsonb_build_array(g->'players'->0,jsonb_build_object('name',trim(p_name),'seat',2));
