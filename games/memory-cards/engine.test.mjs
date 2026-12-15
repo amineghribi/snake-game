@@ -73,6 +73,8 @@ test("finishes and detects tied winners when all pairs are matched", () => {
   let state=createInitialState({playerCount:2,deck:["A","B","C","D","A","B","C","D"]});
   state=pick(state,0,0);state=pick(state,0,4);
   state=pick(state,0,1);state=pick(state,0,5);
+  state=pick(state,0,2);state=pick(state,0,3);
+  state=resolveMismatch(state,{seat:0,expectedVersion:state.version,now:5000});
   state=pick(state,1,2);state=pick(state,1,6);
   state=pick(state,1,3);state=pick(state,1,7);
   assert.equal(state.status,"finished");
