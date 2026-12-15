@@ -19,3 +19,16 @@ jobs:
           persist-credentials: false
       - name: Validate shared room controls
         run: node scripts/check-lobby-structure.mjs
+
+  blockblock-engine:
+    if: ${{ hashFiles('games/blockblock/engine.test.mjs') != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Check Blockblock engine syntax
+        run: node --check games/blockblock/engine.mjs
+      - name: Run Blockblock rules tests
+        run: node --test games/blockblock/engine.test.mjs
