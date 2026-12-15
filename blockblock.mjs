@@ -69,7 +69,7 @@ function bbRender() {
   if (shouldDraw) {
     const moves = bbCanAct() ? legalPawnMoves(bbState, ownSeat) : [];
     const legal = new Set(moves.map(m => m.x + "," + m.y));
-    const pawnAt = new Map((bbState.players || []).map(p => [p.x + "," + p.y, p]));
+    const pawnAt = new Map(players.map(p => [p.x + "," + p.y, p]));
     const tileAt = new Map();
     for (const tile of (bbState.tiles || [])) for (const cell of tile.cells || []) tileAt.set(cell.x + "," + cell.y, tile);
     board.replaceChildren();
