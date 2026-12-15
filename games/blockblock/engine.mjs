@@ -421,7 +421,7 @@ export function placeTile(state, seat, placement, expectedVersion, catalog, now 
     // Provisional interpretation pending visual confirmation: a tile touching
     // a completed row/column is removed whole, including its blocked edges.
     next.tiles = resolved.tiles;
-    next.discard.push(...resolved.removed.map((tile) => ({ id: tile.id, type: tile.type })));
+    // Placed cards are consumed; clearing their board tiles does not recycle them.
     next.bonusActions += 1;
     next.lastAction = `${playerFor(next, seat).name} cleared a line and earned a bonus action.`;
   } else {
