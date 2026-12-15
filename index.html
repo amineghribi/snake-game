@@ -145,7 +145,7 @@ $('copy').onclick=async()=>{const link=location.origin+location.pathname+'?room=
 $('leave').onclick=()=>{localStorage.removeItem('chk_session');history.replaceState({},'',location.pathname);showLobby()};
 $('refresh').onclick=async()=>{try{view=await rpc('chk_get_room',{p_code:current.code,p_token:current.token});render()}catch(e){$('gameLog').textContent=e.message}};
 $('rematch').onclick=()=>{localStorage.removeItem('chk_session');showLobby()};
-(async()=>{const q=new URLSearchParams(location.search).get('room');if(q)$('roomcode').value=q;const saved=localStorage.getItem('chk_session');if(saved){try{current=JSON.parse(saved);await loadRoom()}catch(e){localStorage.removeItem('chk_session');err('Previous room expired. Create or join a room again.')}}})();
+
 
 let chessSession=null,chessState=null,chessChannel=null,chessSelected=null,chessBusy=false,chessClockAt=Date.now(),chessWhiteBase=600000,chessBlackBase=600000,chessPendingPromotion=null,chessTimeoutRequested=false;
 const chessGlyph={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
@@ -210,7 +210,7 @@ function chessRender(){
   else $('chessNotice').textContent=myTurn?'Your turn. Select a piece, then its destination.':'Waiting for your opponent.';
   $('acceptDraw').classList.toggle('hidden',!s.draw_offer_by||s.draw_offer_by===s.seat||s.status!=='playing');
   $('declineDraw').classList.toggle('hidden',!s.draw_offer_by||s.draw_offer_by===s.seat||s.status!=='playing');
-  $('offerDraw').classList.toggle('hidden',s.status!=='playing'||!!s.draw_offer_by);
+  const canOffer=s.status==='playing'&&!s.draw_offer_by&&(s.moves||[]).length>0&&((s.seat===1&&s.active_color==='b')||(s.seat===2&&s.active_color==='w'));$('offerDraw').classList.toggle('hidden',!canOffer);
   $('claimDraw').classList.toggle('hidden',s.status!=='playing');
   $('resignChess').classList.toggle('hidden',s.status!=='playing');
   $('chessNewGame').classList.toggle('hidden',s.status!=='finished');
@@ -313,7 +313,7 @@ setInterval(chessTick,250);
   const savedChess=localStorage.getItem('chess_session');
   if(savedChess){try{chessSession=JSON.parse(savedChess);const s=await chessCall({action:'get',code:chessSession.code,token:chessSession.token});chessShowGame(s)}catch(e){localStorage.removeItem('chess_session');chessSession=null}}
   if(!chessSession){
-    const q=new URLSearchParams(location.search).get('room');if(q)$('roomcode').value=q;
+    const q=new URLSearchParams(location.search).get('room');if(q){$('roomcode').value=q;$('modeSelect').classList.add('hidden');$('lobby').classList.remove('hidden');}
     const saved=localStorage.getItem('chk_session');
     if(saved){try{current=JSON.parse(saved);await loadRoom()}catch(e){localStorage.removeItem('chk_session');err('Previous room expired. Create or join a room again.')}}
   }
