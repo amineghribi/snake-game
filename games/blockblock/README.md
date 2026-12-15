@@ -34,3 +34,7 @@ This milestone is engine-only. It does not alter the existing lobby, Supabase sc
 
 
 Movement lanes and build slots are separate coordinate layers; the final card catalog must explicitly map each placed piece to the lanes it blocks.
+
+## Automated tests
+
+Run with Node.js 22 or newer: `node --test games/blockblock/engine.test.mjs`.
