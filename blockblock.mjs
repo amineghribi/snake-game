@@ -168,7 +168,11 @@ async function bbMove(destination) {
     bbLastMessage = error.message || "Move rejected.";
     try { await bbRefresh(true); } catch (_) { bbError(bbLastMessage); }
   } finally {
-    bbBusy = false; bbRender();
+    bbBusy = false;
+    // Rebuild legal squares after the request finishes. A line-clear bonus
+    // keeps the same player active, and a rejected move may also need retry.
+    bbLastVersion = -1;
+    bbRender();
   }
 }
 async function bbResign() {
