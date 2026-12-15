@@ -14,6 +14,23 @@ create table if not exists private.snake_games (
 alter table private.snake_games enable row level security;
 revoke all on table private.snake_games from public, anon, authenticated, service_role;
 
+create or replace function private.snake_public_state(p_state jsonb)
+returns jsonb
+language sql
+immutable
+set search_path = pg_catalog, public, private
+as $
+  select jsonb_set(
+    p_state,
+    '{players}',
+    coalesce((
+      select jsonb_agg(player.value - 'pendingDirection' order by player.ordinality)
+      from jsonb_array_elements(p_state->'players') with ordinality player(value,ordinality)
+    ),'[]'::jsonb),
+    true
+  );
+$;
+
 create or replace function private.snake_initial_state(p_players jsonb)
 returns jsonb
 language plpgsql
@@ -138,7 +155,7 @@ begin
   if v_seat=r.max_players then
     v_state:=private.snake_initial_state(v_players);
     insert into private.snake_games(room_id,state) values(r.id,v_state);
-    update public.chk_rooms set status='playing',public_state=v_state where id=r.id;
+    update public.chk_rooms set status='playing',public_state=private.snake_public_state(v_state) where id=r.id;
   else
     update public.chk_rooms set public_state=r.public_state||jsonb_build_object(
       'players',v_players,'lastAction',v_name||' joined. Waiting for '||(r.max_players-v_seat)||' more player(s).'
@@ -169,7 +186,7 @@ begin
   return jsonb_build_object(
     'code',r.code,'status',r.status,'game_type','snake','max_players',r.max_players,
     'seat',pl.seat,'state',v_state,
-    'public',coalesce(v_state,r.public_state),
+    'public',r.public_state,
     'server_now_ms',floor(extract(epoch from clock_timestamp())*1000)::bigint
   );
 end;
@@ -216,12 +233,13 @@ begin
   end if;
   v_status:=case when p_next_state->>'phase'='finished' then 'finished' else 'playing' end;
   update private.snake_games set state=p_next_state,updated_at=now() where room_id=r.id;
-  update public.chk_rooms set status=v_status,public_state=p_next_state where id=r.id;
+  update public.chk_rooms set status=v_status,public_state=private.snake_public_state(p_next_state) where id=r.id;
   return jsonb_build_object('code',r.code,'status',v_status,'game_type','snake',
-    'max_players',r.max_players,'seat',pl.seat,'public',p_next_state,'state',p_next_state);
+    'max_players',r.max_players,'seat',pl.seat,'public',private.snake_public_state(p_next_state),'state',p_next_state);
 end;
 $$;
 
+revoke all on function private.snake_public_state(jsonb) from public, anon, authenticated, service_role;
 revoke all on function private.snake_initial_state(jsonb) from public, anon, authenticated, service_role;
 revoke all on function public.snake_create_room(text,integer,text) from public, anon, authenticated;
 revoke all on function public.snake_join_room(text,text,text) from public, anon, authenticated;
