@@ -8,7 +8,7 @@ end;
 $$;
 create schema if not exists private;
 create table public.chk_rooms (
- id uuid primary key default gen_random_uuid(), v_code text not null unique,
+ id uuid primary key default gen_random_uuid(), code text not null unique,
  status text not null default 'waiting' check(status in ('waiting','playing','finished')),
  public_state jsonb not null default '{}'::jsonb, created_at timestamptz not null default now(),
  game_type text not null default 'chkobba' check(game_type in ('chkobba','rummy','chess','domino','kharbga')),
