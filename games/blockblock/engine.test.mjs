@@ -153,7 +153,7 @@ test("a completed build-slot line clears tiles and preserves the remaining hand 
   assert.equal(next.activeSeat,1);
   assert.equal(next.actionCount,1);
   assert.equal(next.bonusActions,0);
-  assert.ok(next.discard.some(card=>card.id===selected.id));
+  assert.ok(!next.discard.some(card=>card.id===selected.id),"a placed card is consumed, not recycled by a line clear");
 });
 
 test("resignation awards the match to the opponent", () => {
