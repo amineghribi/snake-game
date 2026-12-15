@@ -4,7 +4,7 @@ let state;
 let moveMode = true;
 let selectedClock = 3;
 let lastError = "";
-let interval;
+let interval;\nlet renderedVersion = -1;\nlet renderedMode = null;
 function start() {
   clearInterval(interval);
   selectedClock = Number($("clockSelect").value);
@@ -29,11 +29,13 @@ function render() {
   $("blackPlayer").classList.toggle("active", active === 2 && state.status === "playing");
   $("whiteClock").textContent = format(remaining(1));
   $("blackClock").textContent = format(remaining(2));
-  const moves = moveMode && state.status === "playing" ? legalPawnMoves(state, active) : [];
-  const legal = new Set(moves.map(m => m.x + "," + m.y));
-  const board = $("board");
-  board.replaceChildren();
-  for (let y=0;y<11;y++) for (let x=0;x<11;x++) {
+  const shouldDrawBoard = renderedVersion !== state.version || renderedMode !== moveMode;
+  if (shouldDrawBoard) {
+    const moves = moveMode && state.status === "playing" ? legalPawnMoves(state, active) : [];
+    const legal = new Set(moves.map(m => m.x + "," + m.y));
+    const board = $("board");
+    board.replaceChildren();
+    for (let y=0;y<11;y++) for (let x=0;x<11;x++) {
     const square = document.createElement("button");
     square.type = "button";
     square.className = "square" + (y===0 ? " goal-white" : "") + (y===10 ? " goal-black" : "");
@@ -52,17 +54,20 @@ function render() {
     if (legal.has(x+","+y)) square.classList.add("legal");
     square.disabled = !legal.has(x+","+y);
     square.addEventListener("click", () => actMove({x,y}));
-    board.append(square);
-  }
-  const view = toPlayerView(state, active);
-  $("hand").replaceChildren(...view.hand.map(card => {
+      board.append(square);
+    }
+    const view = toPlayerView(state, active);
+    $("hand").replaceChildren(...view.hand.map(card => {
     const node = document.createElement("span");
     node.className = "card";
     node.textContent = card.type;
     node.title = "Card " + card.type + " · placement awaits verified geometry";
-    return node;
-  }));
-  $("handCaption").textContent = "Active player sees " + view.hand.length + " card(s). The other player's hand is hidden.";
+      return node;
+    }));
+    $("handCaption").textContent = "Active player sees " + view.hand.length + " card(s). The other player's hand is hidden.";
+    renderedVersion = state.version;
+    renderedMode = moveMode;
+  }
   $("moveMode").disabled = state.status !== "playing";
   $("resign").disabled = state.status !== "playing";
   $("status").textContent = state.status === "finished"
@@ -74,7 +79,7 @@ function render() {
   }
 }
 function actMove(destination) {
-  if (!state || state.status !== "playing" || remaining(state.activeSeat) <= 0) return;
+  if (!state || state.status !== "playing") return;
   try {
     state = movePawn(state, state.activeSeat, destination, state.version, Date.now());
     lastError = "";
