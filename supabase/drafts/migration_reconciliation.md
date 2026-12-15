@@ -176,3 +176,24 @@ Recovery work on this branch:
 This is a source-recovery step, **not** a declaration that the repository migration history is reconciled. Before using these files against any database, compare the entire ordered sequence, check dependencies and idempotency, and test on a disposable database. Do not run `supabase db push`, `db reset`, `migration repair`, or apply any of these historical files to production as part of this recovery.
 
 The live application schema and game data were not changed. All database operations in this phase were read-only; only the GitHub feature branch was updated.
+
+
+## Superseding migration inventory update — 2026-12-15
+
+A subsequent read-only recovery extracted the single stored SQL statement for each of the 24 live ledger entries. The feature branch now contains a filename for every live version:
+
+- 20 canonical migration files were recovered from the live ledger where the repository file was missing.
+- Four files already existed with the same version but were not byte-identical to the live SQL. Exact ledger copies are preserved under `supabase/drafts/live_migration_ledger/` for review; the canonical files were not silently overwritten. The affected versions are `20261215145224`, `20261215145411`, `20261215145602`, and `20261215145801`.
+- The ledger contains 24 versions, each with one SQL statement and no rollback statement.
+
+The migration directory currently contains 29 SQL files: the 24 live-version filenames plus five additional versions not present in the live ledger:
+
+- `20261215000100_add_kharbga_7x7.sql`
+- `20261215000200_restrict_kharbga_rpc_to_anon.sql`
+- `20261215000300_fix_kharbga_exchange_turn_guards.sql`
+- `20261215160000_add_domino_draw_multiplayer_game.sql`
+- `20261215160100_preserve_all_game_types_after_domino.sql`
+
+Those five files must be mapped to their provenance and effects before a clean migration replay. In addition, the four same-version mismatches must be semantically reconciled. The repository now has much more complete historical evidence, but it is **not yet safe to replay or push as-is**.
+
+A Supabase development branch is the intended place to test the reconciled sequence. The project currently has no development branches. Supabase quoted the branch compute cost as **$0.01344 per hour**; obtain explicit user approval before creating it. Production migrations and Edge Function deployment remain on hold until replay and backend tests pass.
