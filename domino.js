@@ -54,7 +54,17 @@ document.querySelector('[data-game="domino"]').addEventListener('click',()=>{
 });
 document.querySelectorAll('.game-choice').forEach(btn=>{
   if(btn.dataset.game==='domino')return;
-  btn.addEventListener('click',()=>{$('dominoLobbyLang').classList.add('hidden');$('lobby').dir='ltr';});
+  btn.addEventListener('click',()=>{
+    $('dominoLobbyLang').classList.add('hidden');
+    $('lobby').dir='ltr';
+    document.querySelector('#lobby .badge').textContent=dominoLobbyDefaults.badge;
+    document.querySelector('#lobby h1').innerHTML=dominoLobbyDefaults.title;
+    document.querySelector('#lobby p').textContent=dominoLobbyDefaults.text;
+    $('nickname').placeholder='Your nickname';
+    $('create').textContent='Create a room';
+    $('roomcode').placeholder='Enter room code';
+    $('join').textContent='Join a room';
+  });
 });
 $('dominoLobbyLang').querySelector('button').addEventListener('click',()=>dominoSetLanguage(dominoLang==='en'?'ar':'en'));
 
