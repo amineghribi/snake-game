@@ -87,3 +87,26 @@ This is a live-state snapshot, not proof that any particular migration file prod
 - Version mapping for the renamed/re-timestamped Domino and Kharbga migrations remains unproven.
 - Blockblock SQL and Edge Function remain drafts only.
 - The next safe step is to recover the missing historical migration sources from Git history/backups or produce a separately reviewed schema baseline with provenance. Do not use `migration repair` to paper over these gaps.
+
+
+## Git-history recovery result (2026-12-15)
+
+Inspected the repository tree at commit `719a12777fbd734a11097007fab239a3f72a5ebf`, the parent of the Kharbga integration commit. That tree contains only `supabase/README.md` under `supabase/`; it contains no `supabase/migrations/` directory and no checked-in historical Chkobba/Rummy SQL files. The README explicitly describes the remote Supabase project as the deployed database source of truth and lists the Rummy migration names, but it does not include their SQL bodies.
+
+**Conclusion:** the missing initial Chkobba/Rummy SQL cannot be recovered from the inspected repository history at that baseline. The live catalog is evidence of current definitions only, not the exact historical migration source. Recovery must come from another backup/export or a provenance-documented baseline generated from the live schema.
+
+## Focused privilege verification
+
+A separate read-only catalog query confirmed these current EXECUTE ACLs:
+
+| Function | Current EXECUTE roles |
+|---|---|
+| `chk_create_room(text)` | PUBLIC, anon, authenticated, postgres, service_role |
+| `chk_get_room(text,text)` | PUBLIC, anon, authenticated, postgres, service_role |
+| `chk_join_room(text,text)` | PUBLIC, anon, authenticated, postgres, service_role |
+| `chk_play_card(text,text,text)` | PUBLIC, anon, authenticated, postgres, service_role |
+| `rummy_create_room(text,integer)` | anon, postgres, service_role |
+| `rummy_get_room(text,text)` | anon, postgres, service_role |
+| `rummy_join_room(text,text)` | anon, postgres, service_role |
+
+Because PostgreSQL's PUBLIC grant is inherited by all roles, the explicit anon/authenticated entries on the legacy Chkobba functions are redundant. These functions are SECURITY DEFINER, so their function bodies, token validation, fixed search_path, and reachable helper functions need a focused security review before changing privileges. **No grants were changed.**
