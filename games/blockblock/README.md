@@ -1,0 +1,33 @@
+# Blockblock implementation notes
+
+This folder contains the first isolated rules-engine milestone for the Blockblock-inspired two-player mode.
+
+## Rules encoded
+
+- 11×11 orthogonal movement board; White starts at the bottom and races to the top edge, Black starts at the top and races to the bottom.
+- Exactly one normal action per turn: move the pawn or place one card tile.
+- Opponent interaction: jump straight over an adjacent pawn if the landing square is open; if blocked, detour to either open side square.
+- Each player receives a three-card hand from the ten-card deck (I×2, T×2, L×2, J×2, P×1, K×1).
+- Normal pawn moves refresh both hands; normal tile placements consume the selected card, discard the other cards in that player's hand, and draw a fresh hand.
+- A completed row or column triggers a bonus action and retains the remaining hand.
+- A pawn move or tile placement counts as one action; action 100 is a draw, even if that action reaches the goal.
+- 1, 3, and 10 minute clocks; resignation; public state masks card faces and private deck/discard.
+
+## Explicitly unresolved geometry
+
+The official public rules explain the card types and rotation counts but do not expose a sufficiently clear, machine-readable footprint for every card. The engine therefore accepts a tile catalog as an input instead of silently inventing production card geometry. The test suite uses small synthetic footprints solely to test placement mechanics. Before wiring the live board, replace those fixtures with a verified catalog from the actual game.
+
+The official wording also does not unambiguously establish whether a tile crossing a completed row/column is removed whole or only the cells on that line. The current engine implements whole-tile removal as a provisional interpretation; confirm against the reference game before release.
+
+## API
+
+- `createGame({ playerNames, now, timeControlMinutes, rng })`
+- `legalPawnMoves(state, seat)`
+- `movePawn(state, seat, destination, expectedVersion, now, rng)`
+- `legalTilePlacements(state, seat, catalog)`
+- `placeTile(state, seat, placement, expectedVersion, catalog, now, rng)`
+- `hasPathToGoal(state, seat)`
+- `resign(state, seat, expectedVersion, now)`
+- `toPublicState(state)` and `toPlayerView(state, seat)`
+
+This milestone is engine-only. It does not alter the existing lobby, Supabase schema, Edge Functions, Vercel configuration, or production deployment.
