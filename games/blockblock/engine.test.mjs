@@ -55,6 +55,7 @@ test("uses side detours when the straight jump is blocked", () => {
   state.players[0].x=5; state.players[0].y=5;
   state.players[1].x=5; state.players[1].y=4;
   state.tiles.push({id:"wall",type:"I",owner:2,cells:[{x:5,y:3}]});
+  state.tiles.push({id:"wall",type:"I",owner:2,cells:[{x:1,y:1}],blockedEdges:[{from:{x:5,y:4},to:{x:5,y:3}}]});
   const moves = legalPawnMoves(state,1);
   assert.ok(moves.some(m => m.x===4 && m.y===4 && m.kind==="detour"));
   assert.ok(moves.some(m => m.x===6 && m.y===4 && m.kind==="detour"));
@@ -62,8 +63,10 @@ test("uses side detours when the straight jump is blocked", () => {
 
 test("a pawn move consumes the action, changes turn, refreshes both hands, and increments version", () => {
   const state = game();
+  const blackHandBefore = structuredClone(state.hands[2]);
   const next = movePawn(state,1,{x:5,y:9},0,100,fixedRng);
   assert.deepEqual([next.players[0].x,next.players[0].y],[5,9]);
+  assert.deepEqual(next.hands[2],blackHandBefore,"the inactive player's hand must remain unchanged");
   assert.equal(next.activeSeat,2);
   assert.equal(next.actionCount,1);
   assert.equal(next.version,1);
