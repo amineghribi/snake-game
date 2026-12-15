@@ -117,10 +117,14 @@ export function setDirection(state, seat, direction, expectedVersion) {
   const next = cloneState(state);
   const player = next.players.find((item) => item.seat === seat);
   if (!player || !player.alive) throw new Error("This player is no longer in the arena.");
-  const current = player.pendingDirection || player.direction;
-  if (direction === OPPOSITE[current]) throw new Error("A snake cannot reverse into itself.");
-  if (direction === current) return next;
-  player.pendingDirection = direction;
+  if (direction === OPPOSITE[player.direction]) throw new Error("A snake cannot reverse into itself.");
+  if (direction === player.direction) {
+    if (!player.pendingDirection) return next;
+    player.pendingDirection = null;
+  } else {
+    if (direction === player.pendingDirection) return next;
+    player.pendingDirection = direction;
+  }
   next.version += 1;
   next.lastAction = `${player.name} changed direction.`;
   return next;
