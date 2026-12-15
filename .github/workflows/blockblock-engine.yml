@@ -1,0 +1,23 @@
+name: Blockblock rules engine
+on:
+  push:
+    branches: [feature/blockblock-rules-engine]
+    paths:
+      - "games/blockblock/**"
+      - ".github/workflows/blockblock-engine.yml"
+  pull_request:
+    paths:
+      - "games/blockblock/**"
+      - ".github/workflows/blockblock-engine.yml"
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check engine syntax
+        run: node --check games/blockblock/engine.mjs
+      - name: Run Blockblock rules tests
+        run: node --test games/blockblock/engine.test.mjs
