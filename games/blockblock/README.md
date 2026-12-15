@@ -1,6 +1,6 @@
 # Blockblock implementation notes
 
-This folder contains the first isolated rules-engine milestone for the Blockblock-inspired two-player mode.
+Blockblock is now wired into the main game selector and has a dedicated online room UI client. The browser can create/join rooms through the `blockblock` Edge Function, subscribe to room updates, render the 11×11 board, move pawns, display private hands, run clocks, and resign. The database migration and Edge Function are still drafts and have not been deployed; the online UI will only become functional after those backend components are safely installed.
 
 ## Rules encoded
 
@@ -30,7 +30,7 @@ The official wording also does not unambiguously establish whether a tile crossi
 - `resign(state, seat, expectedVersion, now)`
 - `toPublicState(state)` and `toPlayerView(state, seat)`
 
-The separate `../blockblock-preview.html` page is a local pass-and-play board preview. It exercises pawn movement only; tile placement remains disabled until the official card geometry is verified. It is not connected to online rooms. No existing lobby, Supabase schema, Edge Functions, Vercel configuration, or production deployment is changed.
+The `../blockblock-preview.html` page remains a local pass-and-play preview. The integrated client is `../../blockblock.mjs` with styling in `../../blockblock.css`; it is loaded from the main `index.html` lobby. Both clients use the shared engine. Tile placement remains disabled until the official card geometry and lane mapping are verified.
 
 
 Movement lanes and build slots are separate coordinate layers; the final card catalog must explicitly map each placed piece to the lanes it blocks.
@@ -41,7 +41,7 @@ Run with Node.js 22 or newer: `node --test games/blockblock/engine.test.mjs`.
 
 ## Online backend draft
 
-The next online milestone is drafted but deliberately not applied:
+The online backend is drafted but deliberately not deployed:
 
 - `supabase/drafts/blockblock_backend.sql` creates a private game-state table and service-role-only RPCs for room creation, joining, loading, starting, and version-checked commits.
 - `supabase/functions/blockblock/index.ts` is the guest-token Edge Function. It generates room tokens server-side, validates actions through the shared engine, and returns only the requesting player's hand.
@@ -53,3 +53,12 @@ The next online milestone is drafted but deliberately not applied:
 The live project currently has 24 migration-ledger entries. The repository migration history must be reconciled with that ledger before this SQL can be promoted to a migration or applied. The live `chk_rooms_game_type_check` currently permits Chkobba, Rummy, Chess, Domino, and Kharbga; the draft adds Blockblock while preserving those five values.
 
 The Edge Function currently supports create, join, get, pawn move, and resignation. Tile placement intentionally returns a controlled error until verified card footprints and blocked-lane mappings are available. No production SQL or function deployment has been performed.
+
+
+## Current implementation status
+
+- Main lobby includes a Blockblock selector and 1/3/10 minute clock choice.
+- Integrated client supports room creation/joining, six-character invite codes, Realtime refresh, board orientation, legal pawn steps/jumps/detours, clocks, hand privacy, resignation, and refresh.
+- The current UI intentionally disables tile placement. No card footprints or blocked-lane mappings are hardcoded from guesswork.
+- CI checks the integrated client syntax, shared lobby routing, all engine tests, and Deno type-check for the Edge Function.
+- The live Supabase project has no Blockblock function and no Blockblock schema. Do not advertise online play as live until the migration and function are deployed and tested on a development branch.
