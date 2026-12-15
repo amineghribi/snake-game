@@ -10,7 +10,7 @@ if (!fs.existsSync(htmlPath)) {
 }
 
 const html = fs.readFileSync(htmlPath, "utf8");
-const requiredModes = ["chkobba", "rummy", "kharbga", "chess"];
+const requiredModes = ["chkobba", "rummy", "kharbga", "chess", "domino", "snake"];
 const missingModes = requiredModes.filter((mode) => !html.includes('data-game="' + mode + '"'));
 if (missingModes.length) {
   console.error("Missing game selectors:", missingModes.join(", "));
