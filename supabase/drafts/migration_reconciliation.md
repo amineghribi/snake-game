@@ -57,6 +57,20 @@ Nine migration files are present:
 - Live Kharbga migrations use the `202612151500xx` series; repository files use `20261215000100` through `20261215000300`.
 - Several fixes may have been applied directly to the live database or represented by a different migration set. Do not infer equivalence from similar names.
 
+## Live schema and privilege snapshot (read-only inspection)
+
+Observed on 2026-12-15 against PostgreSQL 17.12:
+
+- `public.chk_rooms` and `public.chk_players` are RLS-enabled. `public.chk_private_games` is RLS-enabled. `private.chess_games` and `private.domino_games` are RLS-enabled.
+- `chk_rooms.game_type` currently allows exactly `chkobba`, `rummy`, `chess`, `domino`, and `kharbga`. Blockblock is not enabled.
+- Current shared room table includes `max_players` constrained to 2–4.
+- The live schema contains game-specific functions for Chkobba, Rummy, Chess, Domino and Kharbga. Domino state is stored in `private.domino_games`; Chess state in `private.chess_games`; Chkobba/Rummy/Kharbga state uses `public.chk_private_games`.
+- Current inspected live function grants show Chess RPCs executable by `service_role` (and owner), Domino and Kharbga room/action RPCs executable by `anon` (and owner), while the legacy `chk_*` Chkobba RPCs retain EXECUTE for `PUBLIC`, `anon`, `authenticated`, and `service_role`. Rummy room/action RPCs are executable by `anon` (and owner).
+- Several public game RPCs are `SECURITY DEFINER`; their exact function bodies and grants must be preserved and reviewed, not recreated from names alone.
+- The only policy returned by the current `pg_policies` inspection is a SELECT policy on `public.chk_rooms` for `anon` and `authenticated`. This snapshot is not a substitute for a complete RLS/policy audit.
+
+This is a live-state snapshot, not proof that any particular migration file produced the current definition. The live catalog can confirm current objects, but it cannot reconstruct historical SQL or prove which migration introduced each object.
+
 ## Safe reconciliation procedure
 
 1. Export the full live migration ledger and current definitions of all relevant tables, constraints, indexes, triggers, functions, grants, and RLS policies.
@@ -66,4 +80,10 @@ Nine migration files are present:
 5. Rebuild and test the reconciled history on a disposable development branch.
 6. Only then promote the Blockblock SQL draft into a timestamped migration and test the full room lifecycle, RLS, concurrency, and Realtime behavior on that branch.
 
-The Blockblock backend SQL and Edge Function in this PR are drafts only. No production schema or function has been changed.
+## Current disposition
+
+- No production schema, migration ledger, Edge Function, or live site change was made during this reconciliation step.
+- Exact historical Chkobba/Rummy migration SQL is still missing from the inspected repository branch.
+- Version mapping for the renamed/re-timestamped Domino and Kharbga migrations remains unproven.
+- Blockblock SQL and Edge Function remain drafts only.
+- The next safe step is to recover the missing historical migration sources from Git history/backups or produce a separately reviewed schema baseline with provenance. Do not use `migration repair` to paper over these gaps.
