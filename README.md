@@ -1,24 +1,40 @@
-# Chkobba Tunisia
+# Tunisian Games
 
-A lightweight, real-time, two-player Tunisian Chkobba web game.
+A real-time multiplayer games platform for playing with friends using private room codes.
 
 ## Stack
-- Static HTML/CSS/JS frontend
-- Supabase Postgres RPC + Realtime
-- Vercel hosting (GitHub-connected deployment)
 
-## Setup
-1. Apply the SQL migration `create_chkobba_multiplayer_game` in the linked Supabase project.
-2. Deploy this repository to Vercel.
-3. Open the public URL, enter a nickname, create a room, and share the six-character code.
+- Static HTML, CSS and JavaScript frontend
+- Supabase PostgreSQL RPC, Realtime and Edge Functions
+- Vercel hosting connected to GitHub
 
-## Current MVP
-- 1v1 rooms with six-character invite codes
-- Turn-based server-side card actions
-- Live table updates through Supabase Realtime
-- Scoring: most cards, most diamonds, most sevens, seven of diamonds, and Scobas
+## Playable frontend modes
 
-The frontend uses only the Supabase publishable key. Never put a service-role key in browser code.
+- **Chkobba** — two-player Tunisian card game with server-side card actions and score history.
+- **Rummy 13** — 2–4 players, draw/discard, groups and declaration.
+- **Chess Rapid** — standard 1v1 chess, 10 minutes per player (10+0), private six-character rooms, live clocks and move synchronization.
+
+The database also contains backend game-mode work for Kharbga and Domino; their frontend integration is tracked separately.
+
+## Chess mode
+
+- White is assigned to the room creator; Black joins second.
+- Legal moves are validated server-side with chess.js.
+- Supports castling, en passant, promotion, checkmate, stalemate and insufficient-material draws.
+- Supports threefold-repetition and fifty-move draw claims, plus automatic fivefold-repetition and seventy-five-move draws.
+- Supports resignation, draw offers and draw acceptance.
+- The 10-minute clocks are authoritative on the server; refreshing or disconnecting does not pause the clock.
+- Move history and current FEN are persisted in a private schema.
+
+## Deployment and security
+
+- The browser uses only the Supabase publishable key.
+- The Chess Edge Function uses SUPABASE_SERVICE_ROLE_KEY server-side; never expose it in browser code.
+- Chess RPC functions are executable only by service_role. Room tokens are validated by the Edge Function.
+- The Chess function is configured with JWT gateway verification disabled because this game uses anonymous room tokens; its actions validate those tokens server-side.
+- Deploy the Chess Edge Function from supabase/functions/chess and apply the Chess migrations in timestamp order.
+- Vercel deploys the static frontend from the connected GitHub branch.
 
 ## Rules note
-This is an initial playable rules implementation. Local Chkobba variants differ, and the scoring/combination rules should be validated with Tunisian players before a public competitive launch.
+
+Chkobba and Rummy have local variants. Validate scoring and special rules with players before using the platform competitively.
