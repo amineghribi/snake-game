@@ -21,7 +21,6 @@ jobs:
         run: node scripts/check-lobby-structure.mjs
 
   blockblock-engine:
-    if: ${{ hashFiles('games/blockblock/engine.test.mjs') != '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -29,8 +28,11 @@ jobs:
         with:
           persist-credentials: false
       - name: Check Blockblock engine syntax
+        if: hashFiles('games/blockblock/engine.test.mjs') != ''
         run: node --check games/blockblock/engine.mjs
       - name: Check Blockblock preview syntax
+        if: hashFiles('blockblock-preview.mjs') != ''
         run: node --check blockblock-preview.mjs
       - name: Run Blockblock rules tests
+        if: hashFiles('games/blockblock/engine.test.mjs') != ''
         run: node --test games/blockblock/engine.test.mjs
