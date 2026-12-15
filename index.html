@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#092f27"><title>Chkobba Tunisia — Play with friends</title>
+<meta name="theme-color" content="#092f27"><title>Tunisian Games — Play with friends</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--felt:#0d493b;--felt2:#08372e;--gold:#e9c878;--cream:#fff8e9;--ink:#18221f;--muted:#b8c9c1}
@@ -308,15 +308,28 @@ $('chessCopy').onclick=async()=>{const url=location.origin+location.pathname+'?c
 setInterval(chessTick,250);
 
 (async()=>{
-  const invited=new URLSearchParams(location.search).get('chess');
-  if(invited){$('chessRoomCode').value=invited.toUpperCase();$('modeSelect').classList.add('hidden');$('chessLobby').classList.remove('hidden')}
-  const savedChess=localStorage.getItem('chess_session');
-  if(savedChess){try{chessSession=JSON.parse(savedChess);const s=await chessCall({action:'get',code:chessSession.code,token:chessSession.token});chessShowGame(s)}catch(e){localStorage.removeItem('chess_session');chessSession=null}}
-  if(!chessSession){
-    const q=new URLSearchParams(location.search).get('room');if(q){$('roomcode').value=q;$('modeSelect').classList.add('hidden');$('lobby').classList.remove('hidden');}
-    const saved=localStorage.getItem('chk_session');
-    if(saved){try{current=JSON.parse(saved);await loadRoom()}catch(e){localStorage.removeItem('chk_session');err('Previous room expired. Create or join a room again.')}}
+  const params=new URLSearchParams(location.search);
+  const invitedChess=params.get('chess');
+  const invitedChkobba=params.get('room');
+  if(invitedChess){
+    $('chessRoomCode').value=invitedChess.toUpperCase();
+    $('modeSelect').classList.add('hidden');
+    $('chessLobby').classList.remove('hidden');
+    return;
   }
+  if(invitedChkobba){
+    $('roomcode').value=invitedChkobba.toUpperCase();
+    $('modeSelect').classList.add('hidden');
+    $('lobby').classList.remove('hidden');
+    return;
+  }
+  const savedChess=localStorage.getItem('chess_session');
+  if(savedChess){
+    try{chessSession=JSON.parse(savedChess);const s=await chessCall({action:'get',code:chessSession.code,token:chessSession.token});chessShowGame(s);return}
+    catch(e){localStorage.removeItem('chess_session');chessSession=null}
+  }
+  const saved=localStorage.getItem('chk_session');
+  if(saved){try{current=JSON.parse(saved);await loadRoom()}catch(e){localStorage.removeItem('chk_session');err('Previous room expired. Create or join a room again.')}}
 })();
 
 </script></body></html>
