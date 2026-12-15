@@ -19,7 +19,7 @@ returns jsonb
 language sql
 immutable
 set search_path = pg_catalog, public, private
-as $
+as $snake_public$
   select jsonb_set(
     p_state,
     '{players}',
@@ -29,7 +29,7 @@ as $
     ),'[]'::jsonb),
     true
   );
-$;
+$snake_public$;
 
 create or replace function private.snake_initial_state(p_players jsonb)
 returns jsonb
