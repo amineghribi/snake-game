@@ -161,3 +161,18 @@ This establishes a hardening gap in the legacy function definitions, but **does 
 Recommended safe correction remains to schema-qualify every relation and set a fixed search path that explicitly places `pg_temp` last (for example, `pg_catalog, public, pg_temp`), then validate via controlled same-session tests in a disposable environment. Do not revoke TEMP database privilege globally as a quick fix: that can affect unrelated Supabase functionality and must be evaluated separately.
 
 **No production changes were made.**
+
+## Follow-up: exact migration SQL recovered from the live ledger
+
+A read-only query of `supabase_migrations.schema_migrations` confirmed that all 24 live migration records contain exactly one stored SQL statement. None of the 24 records contains a rollback statement. This is a much stronger provenance source than reconstructing migrations from the current catalog.
+
+Recovery work on this branch:
+- Recovered the live-ledger SQL into `supabase/migrations/` for 20 migration versions whose canonical filenames were absent.
+- Four same-version files already existed in the branch but were not byte-identical to the live ledger. Their exact live-ledger SQL was therefore preserved separately under `supabase/drafts/live_migration_ledger/` rather than overwriting existing repository history.
+- The existing files for versions `20261215145411` and `20261215145602` materially differ from their corresponding live-ledger statements: the repository versions already include additional game types (Domino/Kharbga) that are not present in those historical live statements. These must not be silently substituted for one another.
+- The Chess and draw-action files at `20261215145224` and `20261215145801` also differ byte-for-byte (formatting/statement text); the archived copies preserve the exact database ledger content for later semantic comparison.
+- The repository also contains later/rebased migration filenames for Domino and Kharbga that do not match the live ledger's recorded versions. They remain untouched pending a version-by-version mapping.
+
+This is a source-recovery step, **not** a declaration that the repository migration history is reconciled. Before using these files against any database, compare the entire ordered sequence, check dependencies and idempotency, and test on a disposable database. Do not run `supabase db push`, `db reset`, `migration repair`, or apply any of these historical files to production as part of this recovery.
+
+The live application schema and game data were not changed. All database operations in this phase were read-only; only the GitHub feature branch was updated.
