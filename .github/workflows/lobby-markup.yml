@@ -36,3 +36,11 @@ jobs:
       - name: Run Blockblock rules tests
         if: hashFiles('games/blockblock/engine.test.mjs') != ''
         run: node --test games/blockblock/engine.test.mjs
+      - name: Set up Deno
+        if: hashFiles('supabase/functions/blockblock/index.ts') != ''
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Blockblock Edge Function
+        if: hashFiles('supabase/functions/blockblock/index.ts') != ''
+        run: deno check supabase/functions/blockblock/index.ts
