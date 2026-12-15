@@ -10,10 +10,17 @@ if (!fs.existsSync(htmlPath)) {
 }
 
 const html = fs.readFileSync(htmlPath, "utf8");
-const requiredModes = ["chkobba", "rummy", "kharbga", "chess"];
+const requiredModes = ["chkobba", "rummy", "kharbga", "chess", "dots"];
 const missingModes = requiredModes.filter((mode) => !html.includes('data-game="' + mode + '"'));
 if (missingModes.length) {
   console.error("Missing game selectors:", missingModes.join(", "));
+  process.exit(1);
+}
+
+const requiredDotsIds = ["dotsGame", "dotsBoard", "dotsPlayers", "dotsNotice", "dotsMaxPlayers"];
+const missingDotsIds = requiredDotsIds.filter((id) => !html.includes('id="' + id + '"'));
+if (missingDotsIds.length) {
+  console.error("Missing Dots and Boxes UI elements:", missingDotsIds.join(", "));
   process.exit(1);
 }
 
