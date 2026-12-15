@@ -109,9 +109,11 @@ button,input{font:inherit}button{cursor:pointer;border:0;border-radius:13px;padd
 <button type="button" class="game-choice" data-game="rummy"><span class="game-icon">🃏</span><strong>Rummy · 13 cards</strong><small>Build sets and sequences · 2–4 players</small></button>
 <button type="button" class="game-choice" data-game="kharbga"><span class="game-icon">⚫</span><strong>Kharbga · 7×7</strong><small>Traditional Tunisian strategy · 2 players</small></button>
 <button type="button" class="game-choice" data-game="chess"><span class="game-icon">♟</span><strong>Chess Rapid · 10+0</strong><small>Standard chess · 1 vs 1 · 10 minutes each</small></button>
+<button type="button" class="game-choice" data-game="memory"><span class="game-icon">🧠</span><strong>Memory Cards</strong><small>Find matching pairs · 2–4 players</small></button>
 </div>
 <div id="khLobbyLang" class="hidden" style="text-align:center;margin:0 auto 12px"><button type="button" class="secondary">العربية</button></div>
 <div id="rummyOptions" class="game-options hidden"><label for="rummyMaxPlayers">Players in your Rummy room</label><select id="rummyMaxPlayers"><option value="2">2 players</option><option value="3">3 players</option><option value="4">4 players</option></select></div>
+<div id="memoryOptions" class="game-options hidden"><label for="memoryMaxPlayers">Players</label><select id="memoryMaxPlayers"><option value="2">2 players</option><option value="3">3 players</option><option value="4">4 players</option></select><label for="memoryPairs">Number of pairs</label><select id="memoryPairs"><option value="8">8 pairs</option><option value="12">12 pairs</option><option value="16">16 pairs</option></select></div>
 <div class="form"><input id="nickname" maxlength="18" placeholder="Your nickname" autocomplete="nickname"><button id="create" class="primary">Create a room</button><input id="roomcode" class="wide" maxlength="6" placeholder="Enter room code" autocapitalize="characters"><button id="join" class="secondary wide">Join a room</button></div>
 <div id="lobbyError" class="error" role="alert"></div><div class="hint" id="lobbyHint">Chkobba supports 2 players. Rummy supports 2–4 players.</div>
 </section>
@@ -178,6 +180,13 @@ button,input{font:inherit}button{cursor:pointer;border:0;border-radius:13px;padd
 </div>
 <div class="chessmoves"><h3>Move history</h3><ol id="chessMoveList"><li>Waiting for the first move…</li></ol></div>
 <div class="footer"><button id="chessRefresh" class="secondary">Refresh game</button><button id="chessNewGame" class="primary hidden">Back to games</button></div>
+</section>
+
+<section id="memoryGame" class="hidden">
+<div class="gamehead panel"><div><div class="status" id="memoryStatus">WAITING FOR PLAYERS</div><div class="roomcode" id="memoryRoomLabel">ROOM ------</div><div class="status" id="memoryTurn">Waiting for players</div></div><div style="display:flex;gap:8px"><button id="memoryCopy" class="secondary">Copy invite</button><button id="memoryLeave" class="secondary">Leave</button></div></div>
+<div id="memoryPlayers" class="rummy-players"></div><div id="memoryScores" class="rummy-scores"></div>
+<div class="panel"><div class="tablelabel">Find all matching pairs</div><div id="memoryBoard" class="memory-board" role="grid" aria-label="Memory cards board"></div><div id="memoryLog" class="rummy-log" aria-live="polite">Waiting for players…</div></div>
+<div class="footer"><button id="memoryRefresh" class="secondary">Refresh game</button><button id="memoryBack" class="primary hidden">Back to games</button></div>
 </section>
 <div id="promotionPicker" class="promotionback hidden">
 <div class="promotionbox"><strong>Choose promotion</strong><div class="promotionchoices">
@@ -373,4 +382,4 @@ setInterval(chessTick,250);
 
 
 
-</script><script src="./rummy.js"></script><script src="./kharbga.js"></script></body></html>
+</script><script src="./rummy.js"></script><script src="./kharbga.js"></script><script src="./memory-cards.js"></script></body></html>
