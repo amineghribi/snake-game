@@ -30,9 +30,9 @@
 - `.github/workflows/validate.yml`
 - `scripts/check-inline-js.mjs`
 
-The check validates root-level JavaScript syntax, extracts and checks inline JavaScript from `index.html`, checks that the four existing game selectors remain present, and rejects obvious service-role/secret-key strings in browser HTML.
+The check validates root-level and inline JavaScript syntax, checks the four existing game selectors, rejects obvious privileged-key strings in browser HTML, detects duplicate HTML IDs, and verifies that locally referenced client scripts exist.
 
-The Vercel preview build is READY. GitHub Actions run #2 completed successfully: JavaScript syntax and platform smoke checks passed. Workflow run: https://github.com/amineghribi/snake-game/actions/runs/49573692772.
+The Vercel preview build is READY. GitHub Actions run #2 passed the original checks (https://github.com/amineghribi/snake-game/actions/runs/49573692772). The expanded smoke-check script initially exposed an escaping bug in its own regular expressions; that was fixed, and run #5 passed: https://github.com/amineghribi/snake-game/actions/runs/49574815437.
 
 ## Supabase migration drift
 
@@ -76,6 +76,10 @@ Supabase advisor findings include:
 - Four RLS-enabled tables have no policies: `private.chess_games`, `private.domino_games`, `public.chk_players`, `public.chk_private_games`. This may be intentional deny-by-default isolation; verify no direct client table access is required.
 
 Important: `chk_append_score_log()` is a trigger function on `public.chk_rooms` and calls the public JSON helper. Keep trigger behavior intact when changing helper grants.
+
+## Product roadmap
+
+The confirmed guest-only, Arabic/French/English, and global-ranking decisions plus phased implementation gates are documented in `docs/PLATFORM_ROADMAP.md`. These are specifications; guest identity, localization, mini-games, and rankings have not yet been implemented.
 
 ## Required next actions
 
