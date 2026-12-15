@@ -281,7 +281,7 @@ function chessRender(){
   $('acceptDraw').classList.toggle('hidden',!s.draw_offer_by||s.draw_offer_by===s.seat||s.status!=='playing');
   $('declineDraw').classList.toggle('hidden',!s.draw_offer_by||s.draw_offer_by===s.seat||s.status!=='playing');
   const canOffer=s.status==='playing'&&!s.draw_offer_by&&(s.moves||[]).length>0&&((s.seat===1&&s.active_color==='b')||(s.seat===2&&s.active_color==='w'));$('offerDraw').classList.toggle('hidden',!canOffer);
-  $('claimDraw').classList.toggle('hidden',s.status!=='playing');
+  const canClaimTurn=s.status==='playing'&&((s.seat===1&&s.active_color==='w')||(s.seat===2&&s.active_color==='b'));$('claimDraw').classList.toggle('hidden',!canClaimTurn);
   $('resignChess').classList.toggle('hidden',s.status!=='playing');
   $('chessNewGame').classList.toggle('hidden',s.status!=='finished');
   const moves=s.moves||[];const list=$('chessMoveList');list.replaceChildren();
