@@ -212,7 +212,7 @@ begin
   end if;
   move_count:=coalesce((g->>'move_count')::integer,0)+1;
   g:=jsonb_set(g,'{board}',b); g:=jsonb_set(g,'{move_count}',to_jsonb(move_count));
-  g:=jsonb_set(g,'{captures,'||(pl.seat-1)||'}',to_jsonb(coalesce((g->'captures'->>(pl.seat-1))::integer,0)+cap_count),true);
+  g:=jsonb_set(g,array['captures',(pl.seat-1)::text],to_jsonb(coalesce((g->'captures'->>(pl.seat-1))::integer,0)+cap_count),true);
   if more_capture then
     g:=jsonb_set(g,'{chain_from}',jsonb_build_array(p_to_row,p_to_col));
     next_turn:=pl.seat;
