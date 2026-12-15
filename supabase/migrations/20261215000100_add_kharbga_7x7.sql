@@ -104,8 +104,8 @@ begin
   insert into public.chk_players(room_id,token,name,seat) values(r.id,tok,trim(p_name),2);
   select state into g from public.chk_private_games where room_id=r.id for update;
   players := jsonb_build_array(g->'players'->0,jsonb_build_object('name',trim(p_name),'seat',2));
-  g := jsonb_set(g,'{players}',players);
-  g := jsonb_set(g,'{last_action}',to_jsonb('Both players are ready. Attacker places first.'::text));
+  g := jsonb_set(g,array['players'],players);
+  g := jsonb_set(g,array['last_action'],to_jsonb('Both players are ready. Attacker places first.'::text));
   update public.chk_private_games set state=g where room_id=r.id;
   update public.chk_rooms set status='playing',public_state=(g - 'winner' - 'chain_from') where id=r.id;
   return jsonb_build_object('room_id',r.id,'code',r.code,'token',tok,'game_type','kharbga');
@@ -149,11 +149,11 @@ begin
   else placed:=jsonb_set(placed,array['1'],to_jsonb((placed->>1)::integer+1)); end if;
   n1:=(placed->>0)::integer; n2:=(placed->>1)::integer; total:=n1+n2;
   next_turn:=3-pl.seat;
-  g:=jsonb_set(g,'{board}',b); g:=jsonb_set(g,'{placed}',placed);
-  if total=48 then g:=jsonb_set(g,'{phase}',to_jsonb('movement'::text)); next_turn:=1;
-    g:=jsonb_set(g,'{last_action}',to_jsonb('All 48 pieces are placed. Attacker moves first.'::text));
-  else g:=jsonb_set(g,'{last_action}',to_jsonb('Player '||pl.seat||' placed a piece.'::text)); end if;
-  g:=jsonb_set(g,'{turn}',to_jsonb(next_turn));
+  g:=jsonb_set(g,array['board'],b); g:=jsonb_set(g,array['placed'],placed);
+  if total=48 then g:=jsonb_set(g,array['phase'],to_jsonb('movement'::text)); next_turn:=1;
+    g:=jsonb_set(g,array['last_action'],to_jsonb('All 48 pieces are placed. Attacker moves first.'::text));
+  else g:=jsonb_set(g,array['last_action'],to_jsonb('Player '||pl.seat||' placed a piece.'::text)); end if;
+  g:=jsonb_set(g,array['turn'],to_jsonb(next_turn));
   update public.chk_private_games set state=g where room_id=r.id;
   update public.chk_rooms set public_state=(g - 'winner' - 'chain_from') where id=r.id;
   return jsonb_build_object('code',r.code,'status',r.status,'public',r.public_state,'seat',pl.seat,'game_state',g - 'winner' - 'chain_from');
@@ -211,15 +211,15 @@ begin
     end loop;
   end if;
   move_count:=coalesce((g->>'move_count')::integer,0)+1;
-  g:=jsonb_set(g,'{board}',b); g:=jsonb_set(g,'{move_count}',to_jsonb(move_count));
+  g:=jsonb_set(g,array['board'],b); g:=jsonb_set(g,array['move_count'],to_jsonb(move_count));
   g:=jsonb_set(g,array['captures',(pl.seat-1)::text],to_jsonb(coalesce((g->'captures'->>(pl.seat-1))::integer,0)+cap_count),true);
   if more_capture then
-    g:=jsonb_set(g,'{chain_from}',jsonb_build_array(p_to_row,p_to_col));
+    g:=jsonb_set(g,array['chain_from'],jsonb_build_array(p_to_row,p_to_col));
     next_turn:=pl.seat;
-    g:=jsonb_set(g,'{last_action}',to_jsonb('Capture! Continue moving the same piece.'::text));
+    g:=jsonb_set(g,array['last_action'],to_jsonb('Capture! Continue moving the same piece.'::text));
   else
     g:=g-'chain_from'; next_turn:=3-pl.seat;
-    g:=jsonb_set(g,'{last_action}',to_jsonb(case when cap_count>0 then 'Captured '||cap_count||' piece(s).' else 'Piece moved.' end));
+    g:=jsonb_set(g,array['last_action'],to_jsonb(case when cap_count>0 then 'Captured '||cap_count||' piece(s).' else 'Piece moved.' end));
   end if;
   select count(*) into opp_count from generate_series(0,48) n where public.kharbga_cell(b,n/7,n%7)=3-pl.seat;
   select count(*) into own_count from generate_series(0,48) n where public.kharbga_cell(b,n/7,n%7)=pl.seat;
@@ -227,10 +227,10 @@ begin
   elsif pl.seat=1 and move_count=1 and not public.kharbga_has_legal_move(b,2) then winner:=2;
   elsif not more_capture and not public.kharbga_has_legal_move(b,next_turn) then winner:=pl.seat;
   else winner:=null; end if;
-  g:=jsonb_set(g,'{turn}',to_jsonb(next_turn));
+  g:=jsonb_set(g,array['turn'],to_jsonb(next_turn));
   if winner is not null then
-    g:=jsonb_set(g,'{winner}',to_jsonb(winner));
-    g:=jsonb_set(g,'{last_action}',to_jsonb('Player '||winner||' wins!'::text));
+    g:=jsonb_set(g,array['winner'],to_jsonb(winner));
+    g:=jsonb_set(g,array['last_action'],to_jsonb('Player '||winner||' wins!'::text));
     update public.chk_rooms set status='finished' where id=r.id;
   end if;
   update public.chk_private_games set state=g where room_id=r.id;
@@ -257,22 +257,22 @@ begin
     if pl.seat<>2 or ex->>'status'<>'none' then raise exception 'Only the defender can request an exchange on their turn.'; end if;
     if p_row not between 0 and 6 or p_col not between 0 and 6 or public.kharbga_cell(b,p_row,p_col)<>2 then raise exception 'Select one of your own pieces to exchange.'; end if;
     ex:=jsonb_build_object('status','requested','defender_piece',jsonb_build_array(p_row,p_col));
-    g:=jsonb_set(g,'{exchange}',ex); g:=jsonb_set(g,'{turn}',to_jsonb(1));
-    g:=jsonb_set(g,'{last_action}',to_jsonb('Defender requested an exchange. Attacker: offer the first piece.'::text));
+    g:=jsonb_set(g,array['exchange'],ex); g:=jsonb_set(g,array['turn'],to_jsonb(1));
+    g:=jsonb_set(g,array['last_action'],to_jsonb('Defender requested an exchange. Attacker: offer the first piece.'::text));
   elsif p_action='offer_first' then
     if pl.seat<>1 or ex->>'status'<>'requested' then raise exception 'No exchange request is waiting.'; end if;
     if p_row not between 0 and 6 or p_col not between 0 and 6 or public.kharbga_cell(b,p_row,p_col)<>1 then raise exception 'Select one of your own pieces.'; end if;
     ex:=ex||jsonb_build_object('status','first_offered','first_piece',jsonb_build_array(p_row,p_col));
-    g:=jsonb_set(g,'{exchange}',ex); g:=jsonb_set(g,'{turn}',to_jsonb(2));
-    g:=jsonb_set(g,'{last_action}',to_jsonb('Attacker offered the first piece. Defender: confirm or decline.'::text));
+    g:=jsonb_set(g,array['exchange'],ex); g:=jsonb_set(g,array['turn'],to_jsonb(2));
+    g:=jsonb_set(g,array['last_action'],to_jsonb('Attacker offered the first piece. Defender: confirm or decline.'::text));
   elsif p_action='confirm' or p_action='decline' then
     if pl.seat<>2 or ex->>'status'<>'first_offered' then raise exception 'There is no first offer to respond to.'; end if;
     if p_action='decline' then
-      g:=jsonb_set(g,'{exchange}',jsonb_build_object('status','none')); g:=jsonb_set(g,'{turn}',to_jsonb(1));
-      g:=jsonb_set(g,'{last_action}',to_jsonb('Exchange declined. Attacker turn.'::text));
+      g:=jsonb_set(g,array['exchange'],jsonb_build_object('status','none')); g:=jsonb_set(g,array['turn'],to_jsonb(1));
+      g:=jsonb_set(g,array['last_action'],to_jsonb('Exchange declined. Attacker turn.'::text));
     else
-      g:=jsonb_set(g,'{exchange}',ex||jsonb_build_object('status','confirmed')); g:=jsonb_set(g,'{turn}',to_jsonb(1));
-      g:=jsonb_set(g,'{last_action}',to_jsonb('First offer accepted. Attacker: offer the second piece.'::text));
+      g:=jsonb_set(g,array['exchange'],ex||jsonb_build_object('status','confirmed')); g:=jsonb_set(g,array['turn'],to_jsonb(1));
+      g:=jsonb_set(g,array['last_action'],to_jsonb('First offer accepted. Attacker: offer the second piece.'::text));
     end if;
   elsif p_action='offer_second' then
     if pl.seat<>1 or ex->>'status'<>'confirmed' then raise exception 'The first offer has not been accepted.'; end if;
@@ -284,13 +284,13 @@ begin
     b:=public.kharbga_set_cell(b,(first_piece->>0)::integer,(first_piece->>1)::integer,0);
     b:=public.kharbga_set_cell(b,(defender_piece->>0)::integer,(defender_piece->>1)::integer,0);
     b:=public.kharbga_set_cell(b,p_row,p_col,0);
-    g:=jsonb_set(g,'{board}',b); g:=jsonb_set(g,'{exchange}',jsonb_build_object('status','none'));
-    g:=jsonb_set(g,'{turn}',to_jsonb(2)); g:=jsonb_set(g,'{last_action}',to_jsonb('Exchange completed: one defender piece and two attacker pieces removed.'::text));
+    g:=jsonb_set(g,array['board'],b); g:=jsonb_set(g,array['exchange'],jsonb_build_object('status','none'));
+    g:=jsonb_set(g,array['turn'],to_jsonb(2)); g:=jsonb_set(g,array['last_action'],to_jsonb('Exchange completed: one defender piece and two attacker pieces removed.'::text));
     select count(*) into n1 from generate_series(0,48) n where public.kharbga_cell(b,n/7,n%7)=1;
     select count(*) into n2 from generate_series(0,48) n where public.kharbga_cell(b,n/7,n%7)=2;
     if n1=0 then winner:=2; elsif n2=0 then winner:=1; end if;
     if winner is not null then
-      g:=jsonb_set(g,'{winner}',to_jsonb(winner)); g:=jsonb_set(g,'{last_action}',to_jsonb('Player '||winner||' wins!'::text));
+      g:=jsonb_set(g,array['winner'],to_jsonb(winner)); g:=jsonb_set(g,array['last_action'],to_jsonb('Player '||winner||' wins!'::text));
       update public.chk_rooms set status='finished' where id=r.id;
     end if;
   else raise exception 'Unknown exchange action.'; end if;
@@ -313,8 +313,8 @@ begin
   if r.status<>'playing' then raise exception 'The game is already finished.'; end if;
   select state into g from public.chk_private_games where room_id=r.id for update;
   winner:=3-pl.seat;
-  g:=jsonb_set(g,'{winner}',to_jsonb(winner));
-  g:=jsonb_set(g,'{last_action}',to_jsonb('Player '||pl.seat||' resigned. Player '||winner||' wins.'::text));
+  g:=jsonb_set(g,array['winner'],to_jsonb(winner));
+  g:=jsonb_set(g,array['last_action'],to_jsonb('Player '||pl.seat||' resigned. Player '||winner||' wins.'::text));
   update public.chk_private_games set state=g where room_id=r.id;
   update public.chk_rooms set status='finished',public_state=(g - 'winner' - 'chain_from') where id=r.id;
   return jsonb_build_object('code',r.code,'status','finished','public',g - 'winner' - 'chain_from','seat',pl.seat);
