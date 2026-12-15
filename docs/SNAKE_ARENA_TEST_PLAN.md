@@ -20,14 +20,14 @@
 
 The engine is deterministic when supplied with a deterministic random source and timestamp. It is immutable: each action returns a new state and does not modify prior snapshots.
 
-## Backend integration requirements
-- Store authoritative state in a private table; do not accept client-authored positions or scores.
-- A room-token RPC may queue a direction after validating the player's seat and expected version.
-- Any client may request a tick, but the RPC must lock the game row and compare server time against `nextTickAt`; at most one request may advance each tick.
-- Use PostgreSQL row locks and optimistic versions to serialize concurrent tick requests.
-- Publish only the public snapshot through the existing room row/Realtime channel.
-- Do not add a production migration until the migration ledger is reconciled and an isolated development database has passed integration tests.
+## Backend draft now present
+- `supabase/drafts/snake_arena_backend.sql` adds a private state table and service-role-only RPCs for create, join, read, and versioned state commits.
+- `supabase/functions/snake-arena/index.ts` is the guest-token Edge Function. It runs the shared engine server-side; the browser submits directions and tick requests, never positions or scores.
+- The database locks the room/state rows, validates the player token and expected version, and rejects ticks before the database server's `nextTickAt`.
+- Public Realtime snapshots strip the pending direction and do not expose the private state table.
+- The backend is a draft only; no migration or Edge Function has been applied to Supabase production.
 
 ## Release gates
-- Unit tests cover 2–4 players, movement, direction buffering, timing, walls, body collision, simultaneous collision, tail-vacating, food growth, stale versions, and match completion.
-- Next phase: server RPC integration and browser multiplayer tests, including concurrent tick requests and reconnects.
+- Node unit tests cover 2–4 players, movement, direction buffering, timing, walls, body collision, simultaneous collision, tail-vacating, food growth, stale versions, and match completion.
+- PostgreSQL 17 integration tests cover 2/3/4-player room lifecycle, private-state isolation, direction commits, stale versions, and server-time tick guards.
+- Next phase: Edge Function runtime checks, lobby/UI integration, browser multiplayer tests, concurrent tick requests, and reconnects.
