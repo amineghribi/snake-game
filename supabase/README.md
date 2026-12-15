@@ -38,5 +38,6 @@ Rummy backend changes are recorded in the linked Supabase project's migration hi
 - `fix_rummy_set_validation`
 - `allow_four_player_rooms`
 - `add_rummy_wild_joker_and_lock_helpers`
+- `prevent_cross_game_room_joins`
 
 The remote project is the deployed database source of truth. Keep future schema changes in checked-in SQL migrations before promoting them to production.
