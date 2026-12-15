@@ -61,3 +61,31 @@ Existing Rummy backend changes are recorded in the linked Supabase project's mig
 - `prevent_cross_game_room_joins`
 
 The remote project is the deployed database source of truth. Keep future schema changes in checked-in SQL migrations before promoting them to production.
+
+
+## Domino Double-Six Draw
+
+Domino shares chk_rooms and chk_players but stores all hands and the stock in the RLS-protected private.domino_games table. Public room state exposes only the visible chain, open ends, turn, scores, round and stock count. The browser receives only the current player's hand through a token-checked RPC.
+
+### Rules and configuration
+
+- Double-Six tile set: 28 unique tiles.
+- Draw variant, 2–4 players, individual scoring (no teams).
+- 7 tiles each for 2–3 players; 6 each for 4 players.
+- Highest double starts; highest tile is the fallback if no double was dealt.
+- Draw only when no playable tile is held; two tiles remain in the stock and are not drawn.
+- A blocked round is decided by the lowest pip total; ties score no points.
+- Match target: 100 points for 2 players, 61 points for 3–4 players.
+- English/Arabic interface toggle.
+
+### Domino RPCs
+
+- domino_create_room(p_name, p_max_players)
+- domino_join_room(p_code, p_name)
+- domino_get_room(p_code, p_token)
+- domino_play_tile(p_code, p_token, p_tile_id, p_end)
+- domino_draw_tile(p_code, p_token)
+- domino_pass_turn(p_code, p_token)
+- domino_next_round(p_code, p_token)
+
+Migrations: 20261215160000_add_domino_draw_multiplayer_game.sql and 20261215160100_preserve_all_game_types_after_domino.sql. The shared room constraint retains Chkobba, Rummy, Chess, Domino and Kharbga.
