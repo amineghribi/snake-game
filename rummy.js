@@ -93,6 +93,7 @@ function rummyRender(){
   const hand=view.my_hand||[];
   $('rummyHand').replaceChildren(...hand.map(rummyCardNode));
   $('rummyHandCount').textContent=hand.length+' cards';
+  if(!busy)$('rummyLog').textContent=p.last_action||'Draw a card when it is your turn.';
   const active=view.status==='playing'&&Number(p.turn)===Number(view.seat);
   const canDraw=active&&p.phase==='draw';
   const canDiscard=active&&p.phase==='discard';
@@ -111,7 +112,7 @@ function rummyRender(){
   $('rummyGroups').replaceChildren(...rummyGroups.map((g,i)=>{
     const row=document.createElement('div');row.className='rummy-group';
     const label=document.createElement('span');label.textContent=(g.type==='sequence'?'Sequence':'Set')+' · '+g.cards.length+' cards';
-    const ids=document.createElement('small');ids.textContent=g.cards.join(', ');
+    const ids=document.createElement('small');const suitNames={clubs:'♣',diamonds:'♦',hearts:'♥',spades:'♠'};ids.textContent=g.cards.map(id=>{const card=(view.my_hand||[]).find(c=>c.id===id);return card?(card.joker?'Joker':card.rank+(suitNames[card.suit]||'')):id;}).join(' · ');
     const remove=document.createElement('button');remove.className='secondary';remove.textContent='Undo';remove.onclick=()=>{rummyGroups.splice(i,1);rummyRender();};
     row.append(label,ids,remove);return row;
   }));
@@ -159,3 +160,10 @@ $('rummyUndoGroup').addEventListener('click',()=>{rummyGroups.pop();rummyRender(
 $('rummyDiscardBtn').addEventListener('click',()=>rummyDiscard(false));
 $('rummyDeclareBtn').addEventListener('click',()=>rummyDiscard(true));
 $('rummyRematch').addEventListener('click',()=>{localStorage.removeItem('chk_session');showLobby();});
+
+$('rummyCopy').addEventListener('click',async()=>{
+ const link=location.origin+location.pathname+'?room='+current.code+'&game=rummy';
+ try{await navigator.clipboard.writeText('Join my Rummy room '+current.code+' : '+link);$('rummyCopy').textContent='Copied!';setTimeout(()=>$('rummyCopy').textContent='Copy invite',1800);}
+ catch(e){prompt('Copy this Rummy invite:',link);}
+});
+$('rummyLeave').addEventListener('click',()=>{localStorage.removeItem('chk_session');history.replaceState({},'',location.pathname);showLobby();});
