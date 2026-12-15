@@ -2,9 +2,10 @@
  * Blockblock rules engine.
  *
  * Board movement is an 11x11 orthogonal grid. Tile footprints are injected as a
- * catalog because the official public rules do not publish unambiguous cell
- * coordinates for every card. The catalog format is:
- * { I: [[ [0,0], [1,0], ... ], ...rotation arrays...] }
+ * catalog because the official public rules do not publish machine-readable
+ * footprints for every card. A rotation can be a cell array or:
+ * { cells: [[0,0], ...], blockedEdges: [[[x1,y1],[x2,y2]], ...] }.
+ * Build-slot cells and blocked movement lanes are modeled separately.
  *
  * Coordinates use x=column (0..10), y=row (0..10). White starts at y=10 and
  * races toward y=0; Black starts at y=0 and races toward y=10.
@@ -191,7 +192,6 @@ export function legalPawnMoves(state, seat = state.activeSeat) {
   if (state.status !== "playing") return [];
   const player = playerFor(state, seat);
   const opponent = opponentFor(state, seat);
-  const occupied = occupiedCells(state);
   const moves = [];
   for (const direction of DIRECTIONS) {
     const x = player.x + direction.x;
