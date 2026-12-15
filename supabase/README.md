@@ -61,3 +61,17 @@ Existing Rummy backend changes are recorded in the linked Supabase project's mig
 - `prevent_cross_game_room_joins`
 
 The remote project is the deployed database source of truth. Keep future schema changes in checked-in SQL migrations before promoting them to production.
+
+
+## Domino Double-Six Draw
+
+Domino shares `chk_rooms` and `chk_players`, while private hands and stock are stored in the RLS-protected `private.domino_games` table. Public room state exposes only the chain, open ends, turn, scores, round and stock count; `domino_get_room` returns only the requesting player's hand after validating their room token.
+
+- Double-Six Draw, 2–4 players, individual scoring.
+- 7 tiles each for 2–3 players; 6 each for 4 players.
+- Highest double opens (highest tile fallback); draw only when no legal tile is held and leave two tiles in stock.
+- Lowest pip total wins a blocked round; ties score no points.
+- Target score: 100 (2 players), 61 (3–4 players).
+- English/Arabic interface.
+
+RPCs: `domino_create_room`, `domino_join_room`, `domino_get_room`, `domino_play_tile`, `domino_draw_tile`, `domino_pass_turn`, `domino_next_round`.
