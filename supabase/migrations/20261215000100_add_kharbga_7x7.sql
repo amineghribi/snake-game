@@ -172,7 +172,8 @@ begin
   select state into g from public.chk_private_games where room_id=r.id for update;
   if r.status<>'playing' or g->>'phase'<>'movement' then raise exception 'The game is not in movement phase.'; end if;
   if (g->>'turn')::integer<>pl.seat then raise exception 'It is not your turn.'; end if;
-  if p_from_row not between 0 and 6 or p_from_col not between 0 and 6 or p_to_row not between 0 and 6 or p_to_col not between 0 and 6 then raise exception 'Invalid board position.'; end if;
+  if coalesce(g->'exchange'->>'status','none')<>'none' then raise exception 'Complete the exchange protocol before moving.'; end if;
+  if p_from_row is null or p_from_col is null or p_to_row is null or p_to_col is null or p_from_row not between 0 and 6 or p_from_col not between 0 and 6 or p_to_row not between 0 and 6 or p_to_col not between 0 and 6 then raise exception 'Invalid board position.'; end if;
   if abs(p_from_row-p_to_row)+abs(p_from_col-p_to_col)<>1 then raise exception 'Move one cell horizontally or vertically.'; end if;
   b:=g->'board';
   if public.kharbga_cell(b,p_from_row,p_from_col)<>pl.seat then raise exception 'Select one of your own pieces.'; end if;
@@ -252,6 +253,7 @@ begin
   select state into g from public.chk_private_games where room_id=r.id for update;
   if r.status<>'playing' or g->>'phase'<>'movement' then raise exception 'Exchange is only available during movement.'; end if;
   if (g->>'turn')::integer<>pl.seat then raise exception 'It is not your turn.'; end if;
+  if g->'chain_from' is not null and g->'chain_from'<>'null'::jsonb then raise exception 'Finish the capture continuation before requesting an exchange.'; end if;
   b:=g->'board'; ex:=coalesce(g->'exchange',jsonb_build_object('status','none'));
   if p_action='request' then
     if pl.seat<>2 or ex->>'status'<>'none' then raise exception 'Only the defender can request an exchange on their turn.'; end if;
@@ -288,7 +290,7 @@ begin
     g:=jsonb_set(g,array['turn'],to_jsonb(2)); g:=jsonb_set(g,array['last_action'],to_jsonb('Exchange completed: one defender piece and two attacker pieces removed.'::text));
     select count(*) into n1 from generate_series(0,48) n where public.kharbga_cell(b,n/7,n%7)=1;
     select count(*) into n2 from generate_series(0,48) n where public.kharbga_cell(b,n/7,n%7)=2;
-    if n1=0 then winner:=2; elsif n2=0 then winner:=1; end if;
+    if n1=0 then winner:=2; elsif n2=0 then winner:=1; elsif not public.kharbga_has_legal_move(b,2) then winner:=1; end if;
     if winner is not null then
       g:=jsonb_set(g,array['winner'],to_jsonb(winner)); g:=jsonb_set(g,array['last_action'],to_jsonb('Player '||winner||' wins!'::text));
       update public.chk_rooms set status='finished' where id=r.id;
