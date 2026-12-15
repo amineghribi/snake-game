@@ -1,30 +1,44 @@
 # Tunisian Games
 
-A lightweight, real-time multiplayer platform for traditional Tunisian games, built with static HTML/CSS/JavaScript, Supabase Postgres RPC + Realtime, and Vercel.
+A real-time multiplayer platform for traditional Tunisian games and online chess, using private room codes.
 
 ## Stack
+
 - Static HTML/CSS/JavaScript frontend
-- Supabase Postgres RPC + Realtime
-- Vercel hosting (GitHub-connected deployment)
+- Supabase Postgres RPC, Realtime and Edge Functions
+- Vercel hosting connected to GitHub
 
 ## Game modes
-- **Chkobba:** existing two-player Tunisian card game.
-- **Rummy:** existing 13-card Rummy mode for 2–4 players, with sets, sequences, jokers and server-validated declarations.
-- **Kharbga 7×7:** two-player Tunisian strategy game with 24 pieces each, placement and movement phases, orthogonal moves, sandwich captures, forced continuation of additional captures, and the defender-requested one-for-two exchange sequence.
 
-## Kharbga setup
-1. Apply `supabase/migrations/20261215000100_add_kharbga_7x7.sql` to the linked Supabase project.
-2. Deploy the repository to Vercel.
-3. Select Kharbga, enter a nickname, create a room, and share the six-character invite code or invite link.
-4. The second player selects Kharbga, enters a nickname and joins with the code.
+- **Chkobba:** two-player Tunisian card game.
+- **Rummy 13:** 2–4 players, draw/discard, sets, sequences, jokers and server-validated declarations.
+- **Kharbga 7×7:** two-player Tunisian strategy game with placement/movement phases, captures and exchange rules.
+- **Chess Rapid:** standard 1v1 chess, 10 minutes per player (10+0), private six-character rooms and authoritative live clocks.
 
-Kharbga reuses the existing `chk_rooms`, `chk_players`, and `chk_private_games` tables. All game actions are validated by Postgres RPC functions; clients never write the authoritative board directly.
+The shared room constraint also preserves the existing Domino game-type value; its frontend integration is separate.
 
-## Security
+## Chess Rapid
+
+- Room creator plays White; the second player joins as Black.
+- All legal moves are validated server-side with chess.js.
+- Castling, en passant, promotion, checkmate, stalemate and insufficient-material draws are supported.
+- Threefold-repetition and fifty-move claims, automatic fivefold repetition and seventy-five-move draws are supported.
+- Resignation, draw offers and acceptance are supported.
+- Server-authoritative clocks continue during refreshes and disconnects.
+- Move history and FEN are stored in the private schema.
+
+## Deployment and security
+
 - The browser uses only the Supabase publishable key.
-- Never put a service-role key in browser code.
-- Kharbga RPCs validate the per-player room token, turn, phase, piece ownership, and legal movement.
-- Private session tokens are not included in public room state.
+- The Chess Edge Function uses SUPABASE_SERVICE_ROLE_KEY server-side; never expose it in browser code.
+- Chess RPC functions are executable only by service_role. Anonymous room tokens are validated by the Edge Function.
+- JWT gateway verification is disabled for the Chess function because the game uses its own room-token authentication.
+- Deploy supabase/functions/chess and apply the Chess SQL migrations in timestamp order.
+- Vercel deploys the static frontend from GitHub.
 
-## Existing modes
-The Kharbga migration preserves existing Chkobba, Rummy, Chess and Domino game-type values in the shared room constraint. The Rummy client and its 13-card rules are retained.
+## Setup
+
+1. Link the Supabase project and apply the SQL migrations in supabase/migrations.
+2. Deploy the Chess Edge Function with the repository Supabase configuration.
+3. Connect the GitHub repository to Vercel and deploy the frontend.
+4. Open the site, choose a game, create a room and share its invite code.

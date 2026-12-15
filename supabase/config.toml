@@ -1,0 +1,2 @@
+[functions.chess]
+verify_jwt = false
