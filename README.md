@@ -28,3 +28,17 @@ Kharbga reuses the existing `chk_rooms`, `chk_players`, and `chk_private_games` 
 
 ## Existing modes
 The Kharbga migration preserves existing Chkobba, Rummy, Chess and Domino game-type values in the shared room constraint. The Rummy client and its 13-card rules are retained.
+
+
+## Domino Double-Six Draw
+
+- Double-Six set (28 tiles), Draw variant, 2–4 players.
+- Individual scoring for every player, including four-player rooms; no teams.
+- Deal 7 tiles each for 2–3 players and 6 each for 4 players.
+- The highest double in the dealt hands opens the chain; if no double is dealt, the highest tile opens.
+- Draw only when no legal tile is available; stop drawing when two stock tiles remain.
+- The lowest pip total wins a blocked round; a tied block awards no points.
+- Match target: 100 points for 2 players; 61 points for 3–4 players.
+- Bilingual English/Arabic Domino interface.
+
+Domino uses the existing room codes, player tokens, server-validated Supabase RPCs and Realtime updates. The stock and all private hands live in the RLS-protected private.domino_games table.
