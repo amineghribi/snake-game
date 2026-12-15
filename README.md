@@ -1,24 +1,30 @@
-# Chkobba Tunisia
+# Tunisian Games
 
-A lightweight, real-time, two-player Tunisian Chkobba web game.
+A lightweight, real-time multiplayer platform for traditional Tunisian games, built with static HTML/CSS/JavaScript, Supabase Postgres RPC + Realtime, and Vercel.
 
 ## Stack
-- Static HTML/CSS/JS frontend
+- Static HTML/CSS/JavaScript frontend
 - Supabase Postgres RPC + Realtime
 - Vercel hosting (GitHub-connected deployment)
 
-## Setup
-1. Apply the SQL migration `create_chkobba_multiplayer_game` in the linked Supabase project.
-2. Deploy this repository to Vercel.
-3. Open the public URL, enter a nickname, create a room, and share the six-character code.
+## Game modes
+- **Chkobba:** existing two-player Tunisian card game.
+- **Rummy:** existing 13-card Rummy mode for 2–4 players, with sets, sequences, jokers and server-validated declarations.
+- **Kharbga 7×7:** two-player Tunisian strategy game with 24 pieces each, placement and movement phases, orthogonal moves, sandwich captures, forced continuation of additional captures, and the defender-requested one-for-two exchange sequence.
 
-## Current MVP
-- 1v1 rooms with six-character invite codes
-- Turn-based server-side card actions
-- Live table updates through Supabase Realtime
-- Scoring: most cards, most diamonds, most sevens, seven of diamonds, and Scobas
+## Kharbga setup
+1. Apply `supabase/migrations/20261215000100_add_kharbga_7x7.sql` to the linked Supabase project.
+2. Deploy the repository to Vercel.
+3. Select Kharbga, enter a nickname, create a room, and share the six-character invite code or invite link.
+4. The second player selects Kharbga, enters a nickname and joins with the code.
 
-The frontend uses only the Supabase publishable key. Never put a service-role key in browser code.
+Kharbga reuses the existing `chk_rooms`, `chk_players`, and `chk_private_games` tables. All game actions are validated by Postgres RPC functions; clients never write the authoritative board directly.
 
-## Rules note
-This is an initial playable rules implementation. Local Chkobba variants differ, and the scoring/combination rules should be validated with Tunisian players before a public competitive launch.
+## Security
+- The browser uses only the Supabase publishable key.
+- Never put a service-role key in browser code.
+- Kharbga RPCs validate the per-player room token, turn, phase, piece ownership, and legal movement.
+- Private session tokens are not included in public room state.
+
+## Existing modes
+The Kharbga migration preserves existing Chkobba, Rummy, Chess and Domino game-type values in the shared room constraint. The Rummy client and its 13-card rules are retained.

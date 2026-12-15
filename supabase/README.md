@@ -1,13 +1,13 @@
 # Supabase game backend
 
-This project uses the existing Supabase project for private multiplayer rooms. The browser stores only a per-player room token; private hands and the stock remain in `chk_private_games`, while `chk_rooms.public_state` contains only shared table information.
+This project uses the existing Supabase project for private multiplayer rooms. The browser stores only a per-player room token; private hands and the stock remain in `chk_private_games`, while `chk_rooms.public_state` contains shared room and game information.
 
 ## Room metadata
 
-- `chk_rooms.game_type`: `chkobba` or `rummy`.
-- `chk_rooms.max_players`: 2–4 (Chkobba continues to use 2).
+- `chk_rooms.game_type`: `chkobba`, `rummy`, `chess`, `domino`, or `kharbga`.
+- `chk_rooms.max_players`: 2–4 (Chkobba and Kharbga use 2).
 - `chk_players.seat`: 1–4.
-- RLS remains enabled on `chk_rooms`, `chk_players`, and `chk_private_games`. Public clients read room updates through the existing room-state SELECT policy; private hands are returned only by token-checking RPCs.
+- RLS remains enabled on the shared room tables. Public game actions are handled by token-checking RPCs rather than direct browser writes.
 
 ## Rummy 13-card rules
 
@@ -18,7 +18,27 @@ This project uses the existing Supabase project for private multiplayer rooms. T
 - A valid declaration must partition all 13 remaining cards into groups of at least 3, with at least two sequences including at least one pure sequence. Groups can be sets or sequences.
 - The server validates groups and calculates penalty points (face cards and aces = 10, printed/wild jokers = 0, number cards = face value; opponents' penalty is capped at 80).
 
-## Rummy RPCs
+## Kharbga 7×7 rules
+
+- Two players; 24 pieces per player on a 7×7 board, leaving the central Malha empty.
+- Players alternate placement. Once all 48 pieces are placed, the attacker moves first.
+- Movement is one orthogonal cell into an empty cell.
+- Sandwich captures remove up to three contiguous enemy pieces when bracketed by the moving player's piece and another friendly piece.
+- If another capture is available with the same moved piece, the server requires the capture continuation before the turn changes.
+- Defender-requested exchange protocol: defender selects one piece, attacker offers one piece, defender confirms or declines, and after confirmation the attacker offers a second distinct piece; the three selected pieces are removed.
+- The database is authoritative for turns, captures, exchange state, and win/resignation state.
+
+## Kharbga RPCs
+
+- `kharbga_create_room(p_name)`
+- `kharbga_join_room(p_code, p_name)`
+- `kharbga_get_room(p_code, p_token)`
+- `kharbga_place_piece(p_code, p_token, p_row, p_col)`
+- `kharbga_move_piece(p_code, p_token, p_from_row, p_from_col, p_to_row, p_to_col)`
+- `kharbga_exchange(p_code, p_token, p_action, p_row, p_col)`
+- `kharbga_resign(p_code, p_token)`
+
+## Existing Rummy RPCs
 
 - `rummy_create_room(p_name, p_max_players)`
 - `rummy_join_room(p_code, p_name)`
@@ -26,11 +46,11 @@ This project uses the existing Supabase project for private multiplayer rooms. T
 - `rummy_draw(p_code, p_token, p_source)`
 - `rummy_discard(p_code, p_token, p_card_id, p_declare, p_groups)`
 
-The deck builder and declaration validators are internal helpers; execution is revoked from public client roles. Public RPCs are granted to `anon` because this game uses room tokens rather than Supabase Auth accounts.
+The deck builder and declaration validators are internal helpers; public actions are token-validated RPCs. Keep the shared room game-type constraint inclusive of all existing modes when adding future games.
 
 ## Remote database history
 
-Rummy backend changes are recorded in the linked Supabase project's migration history under:
+Existing Rummy backend changes are recorded in the linked Supabase project's migration history under:
 
 - `add_rummy_multiplayer_game`
 - `fix_rummy_rpc_and_validation`
