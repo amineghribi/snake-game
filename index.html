@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#092f27"><title>Chkobba Tunisia — Play with friends</title>
+<meta name="theme-color" content="#092f27"><title>Tunisian Games — Play with friends</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--felt:#0d493b;--felt2:#08372e;--gold:#e9c878;--cream:#fff8e9;--ink:#18221f;--muted:#b8c9c1}
@@ -40,7 +40,7 @@ button,input{font:inherit}button{cursor:pointer;border:0;border-radius:13px;padd
 </style>
 </head>
 <body><main class="wrap">
-<header class="top"><div class="brand">TUNISIAN CARDS<span>CHKOBBA <span style="display:inline;color:var(--gold)">♠</span></span></div><div class="badge">PLAY WITH FRIENDS · ONLINE</div></header>
+<header class="top"><div class="brand">TUNISIAN GAMES<span>PLAY WITH FRIENDS</span></div><div class="badge">PLAY WITH FRIENDS · ONLINE</div></header>
 <section id="lobby" class="hero panel">
 <div class="badge">🇹🇳 THE CLASSIC TUNISIAN CARD GAME</div><h1>One table.<br><em>Your friends.</em></h1>
 <p>Create a private room, share its code, and play Chkobba together in real time. No account required.</p>
@@ -49,6 +49,7 @@ button,input{font:inherit}button{cursor:pointer;border:0;border-radius:13px;padd
 <button type="button" data-game="rummy">🂡 Rummy</button>
 <button type="button" data-game="kharbga">⚫ Kharbga</button>
 </div>
+<div id="khLobbyLang" class="hidden" style="text-align:center;margin:0 auto 12px"><button type="button" class="secondary">العربية</button></div>
 <div class="form"><input id="nickname" maxlength="18" placeholder="Your nickname" autocomplete="nickname"><button id="create" class="primary">Create a room</button><input id="roomcode" class="wide" maxlength="6" placeholder="Enter room code" autocapitalize="characters"><button id="join" class="secondary wide">Join a room</button></div>
 <div id="lobbyError" class="error" role="alert"></div><div class="hint">For now, this first version supports 2 players · 1 vs 1.</div>
 </section>
@@ -82,7 +83,7 @@ button,input{font:inherit}button{cursor:pointer;border:0;border-radius:13px;padd
   <div class="footer"><button id="khRefresh" class="secondary">Refresh game</button><button id="khBack" class="primary hidden">Back to lobby</button></div>
 </section>
 
-<div class="tiny">Chkobba Tunisia · Made for friends · Your room is private to people with its code.</div>
+<div class="tiny">Tunisian Games · Chkobba and Kharbga · Private rooms for friends.</div>
 </main>
 <script>
 const SUPABASE_URL='https://deyltugpgdppcckxepgy.supabase.co';
