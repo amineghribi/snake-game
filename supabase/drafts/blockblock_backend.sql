@@ -31,7 +31,7 @@ create or replace function public.blockblock_create_room(
 ) returns jsonb
 language plpgsql
 security definer
-set search_path to 'pg_catalog','public','private'
+set search_path to 'pg_catalog','public','private','pg_temp'
 as $$
 declare
   v_room_id uuid;
@@ -78,7 +78,7 @@ create or replace function public.blockblock_join_room(
 ) returns jsonb
 language plpgsql
 security definer
-set search_path to 'pg_catalog','public','private'
+set search_path to 'pg_catalog','public','private','pg_temp'
 as $$
 declare
   r public.chk_rooms%rowtype;
@@ -126,7 +126,7 @@ create or replace function public.blockblock_get_state(
 ) returns jsonb
 language plpgsql
 security definer
-set search_path to 'pg_catalog','public','private'
+set search_path to 'pg_catalog','public','private','pg_temp'
 as $$
 declare
   r public.chk_rooms%rowtype;
@@ -160,7 +160,7 @@ create or replace function public.blockblock_start_game(
 ) returns jsonb
 language plpgsql
 security definer
-set search_path to 'pg_catalog','public','private'
+set search_path to 'pg_catalog','public','private','pg_temp'
 as $$
 declare
   r public.chk_rooms%rowtype;
@@ -213,7 +213,7 @@ create or replace function public.blockblock_commit_state(
 ) returns jsonb
 language plpgsql
 security definer
-set search_path to 'pg_catalog','public','private'
+set search_path to 'pg_catalog','public','private','pg_temp'
 as $$
 declare
   r public.chk_rooms%rowtype;
