@@ -30,5 +30,7 @@ jobs:
           persist-credentials: false
       - name: Check Blockblock engine syntax
         run: node --check games/blockblock/engine.mjs
+      - name: Check Blockblock preview syntax
+        run: node --check blockblock-preview.mjs
       - name: Run Blockblock rules tests
         run: node --test games/blockblock/engine.test.mjs
