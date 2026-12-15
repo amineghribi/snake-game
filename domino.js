@@ -1,6 +1,7 @@
 // Double-Six Draw Domino multiplayer client. All game rules are enforced by Supabase RPCs.
 let dominoSelectedTile=null;
 let dominoLang='en';
+let dominoNotice=null,dominoNoticeError=false;
 const dominoI18n={
   en:{waiting:'Waiting for players',playing:'Your turn',opponent:'Waiting for opponent',round:'Round finished',finished:'Match finished',
     chain:'DOMINO CHAIN',hand:'YOUR TILES',left:'Play on left',right:'Play on right',draw:'Draw tile',pass:'Pass',
@@ -25,8 +26,9 @@ function dominoSetLanguage(lang){
   dominoRender();
 }
 function dominoSetMessage(message,isError=false){
+  dominoNotice=message||null;dominoNoticeError=!!isError;
   const el=$('dominoLog');if(!el)return;
-  el.textContent=message||'';el.classList.toggle('error',!!isError);
+  el.textContent=dominoNotice||'';el.classList.toggle('error',dominoNoticeError);
 }
 function dominoIsPlayable(tile,left,right){
   return Number(tile.a)===Number(left)||Number(tile.b)===Number(left)||
@@ -107,14 +109,15 @@ function dominoRender(){
   $('dominoPass').disabled=busy||!myTurn||hasPlayable||stockCount>2;
   $('dominoNextRound').classList.toggle('hidden',!(view.status==='playing'&&p.phase==='round_finished'));
   $('dominoRematch').classList.toggle('hidden',view.status!=='finished');
-  $('dominoLog').textContent=p.last_action||(view.status==='waiting'?dominoT('waitingStart'):myTurn?dominoT('yourTurn'):dominoT('wait'));
+  $('dominoLog').textContent=dominoNotice||p.last_action||(view.status==='waiting'?dominoT('waitingStart'):myTurn?dominoT('yourTurn'):dominoT('wait'));
+  $('dominoLog').classList.toggle('error',dominoNoticeError);
 }
 async function dominoAction(fn,args){
   if(busy||!current)return;
   busy=true;dominoRender();const seq=++viewRequest;
   try{
     const updated=await rpc(fn,{p_code:current.code,p_token:current.token,...args});
-    if(seq===viewRequest){view=updated;dominoSelectedTile=null;}
+    if(seq===viewRequest){view=updated;dominoSelectedTile=null;dominoNotice=null;dominoNoticeError=false;}
     dominoRender();
   }catch(e){
     dominoSetMessage(e?.message||'Move rejected. Refresh and try again.',true);
