@@ -3,7 +3,7 @@
 
 alter table public.chk_rooms drop constraint if exists chk_rooms_game_type_check;
 alter table public.chk_rooms add constraint chk_rooms_game_type_check
-  check (game_type = any (array['chkobba','rummy','kharbga']::text[]));
+  check (game_type = any (array['chkobba','rummy','chess','kharbga']::text[]));
 
 create or replace function public.kharbga_cell(p_board jsonb, p_row integer, p_col integer)
 returns integer language sql immutable set search_path = public, pg_temp
