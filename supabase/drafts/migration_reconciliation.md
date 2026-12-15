@@ -110,3 +110,19 @@ A separate read-only catalog query confirmed these current EXECUTE ACLs:
 | `rummy_join_room(text,text)` | anon, postgres, service_role |
 
 Because PostgreSQL's PUBLIC grant is inherited by all roles, the explicit anon/authenticated entries on the legacy Chkobba functions are redundant. These functions are SECURITY DEFINER, so their function bodies, token validation, fixed search_path, and reachable helper functions need a focused security review before changing privileges. **No grants were changed.**
+
+
+## Additional legacy Chkobba RPC review
+
+Read-only inspection of the current `chk_*` functions shows:
+
+- `chk_create_room`, `chk_get_room`, `chk_join_room`, and `chk_play_card` are `SECURITY DEFINER` with `search_path = public`.
+- Several statements inside these functions use unqualified relation names (for example, `chk_rooms`, `chk_players`, and `chk_private_games`) rather than schema-qualified names.
+- PostgreSQL temporary schemas can affect relation lookup when `pg_temp` is not explicitly placed last in a function's search path. This is a hardening concern for privileged functions, particularly where caller-controlled temporary objects could shadow unqualified relation references.
+- This inspection identifies a potential attack surface, not a confirmed exploit. The actual reachability through the application's PostgREST connection model and the effective privileges to create temporary objects must be validated before assigning severity.
+- `chk_make_deck()` is a non-definer helper that returns a freshly generated shuffled deck definition; its current public EXECUTE grant should be reviewed for necessity, but it does not by itself return a room's stored private hand or deck.
+- `chk_append_score_log()` is a trigger function, not a room RPC. Its EXECUTE ACL is not equivalent to a callable game action.
+
+Recommended remediation design (not applied): schema-qualify every table and helper reference in each privileged function; set a trusted fixed search path with `pg_catalog` first and `pg_temp` last; revoke EXECUTE from PUBLIC explicitly and grant only the intended client role(s) after confirming the frontend's actual role usage. Validate on a development database with tests for normal room creation/join/play, invalid tokens, cross-room access, and temporary-name shadowing.
+
+**No function definitions, ACLs, RLS policies, or production data were changed.**
