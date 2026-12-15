@@ -136,8 +136,26 @@ function occupiedCells(state, ignoreTileId = null) {
   return occupied;
 }
 
-function isOpen(state, x, y, occupied = occupiedCells(state)) {
-  return inside(x, y) && !occupied.has(key(x, y));
+function edgeKey(a, b) {
+  const first = key(a.x, a.y), second = key(b.x, b.y);
+  return first < second ? first + "|" + second : second + "|" + first;
+}
+
+function blockedEdges(tiles) {
+  return new Set((tiles || []).flatMap((tile) =>
+    (tile.blockedEdges || []).map((edge) => edgeKey(edge.from, edge.to)),
+  ));
+}
+
+function canTraverse(state, from, to, tiles = state.tiles) {
+  if (!inside(to.x, to.y)) return false;
+  const dx = Math.abs(from.x - to.x), dy = Math.abs(from.y - to.y);
+  if (dx + dy !== 1) return false;
+  return !blockedEdges(tiles).has(edgeKey(from, to));
+}
+
+function isOpenSquare(x, y) {
+  return inside(x, y);
 }
 
 function assertTurn(state, seat, expectedVersion) {
@@ -147,7 +165,7 @@ function assertTurn(state, seat, expectedVersion) {
   if (state.clocks[seat] <= 0) throw new Error("Your clock has expired.");
 }
 
-function pathExists(state, player, occupied = occupiedCells(state)) {
+function pathExists(state, player, tiles = state.tiles) {
   const start = { x: player.x, y: player.y };
   const queue = [start];
   const visited = new Set([key(start.x, start.y)]);
@@ -155,19 +173,18 @@ function pathExists(state, player, occupied = occupiedCells(state)) {
     const current = queue.shift();
     if (current.y === player.goalRow) return true;
     for (const direction of DIRECTIONS) {
-      const x = current.x + direction.x;
-      const y = current.y + direction.y;
-      const cellKey = key(x, y);
-      if (!isOpen(state, x, y, occupied) || visited.has(cellKey)) continue;
+      const next = { x: current.x + direction.x, y: current.y + direction.y };
+      const cellKey = key(next.x, next.y);
+      if (!canTraverse(state, current, next, tiles) || visited.has(cellKey)) continue;
       visited.add(cellKey);
-      queue.push({ x, y });
+      queue.push(next);
     }
   }
   return false;
 }
 
-export function hasPathToGoal(state, seat, occupied = occupiedCells(state)) {
-  return pathExists(state, playerFor(state, seat), occupied);
+export function hasPathToGoal(state, seat, tiles = state.tiles) {
+  return pathExists(state, playerFor(state, seat), tiles);
 }
 
 export function legalPawnMoves(state, seat = state.activeSeat) {
@@ -179,25 +196,24 @@ export function legalPawnMoves(state, seat = state.activeSeat) {
   for (const direction of DIRECTIONS) {
     const x = player.x + direction.x;
     const y = player.y + direction.y;
-    if (!inside(x, y)) continue;
+    if (!inside(x, y) || !canTraverse(state, player, { x, y })) continue;
     if (x === opponent.x && y === opponent.y) {
-      const jumpX = x + direction.x;
-      const jumpY = y + direction.y;
-      if (isOpen(state, jumpX, jumpY, occupied)) {
-        moves.push({ x: jumpX, y: jumpY, kind: "jump" });
+      const landing = { x: x + direction.x, y: y + direction.y };
+      if (canTraverse(state, opponent, landing)) {
+        moves.push({ ...landing, kind: "jump" });
       } else {
         const sides = direction.x === 0
           ? [{ x: x - 1, y }, { x: x + 1, y }]
           : [{ x, y: y - 1 }, { x, y: y + 1 }];
         for (const side of sides) {
-          if (isOpen(state, side.x, side.y, occupied)) {
+          if (isOpenSquare(side.x, side.y) && canTraverse(state, opponent, side)) {
             moves.push({ ...side, kind: "detour" });
           }
         }
       }
       continue;
     }
-    if (isOpen(state, x, y, occupied)) moves.push({ x, y, kind: "step" });
+    if (isOpenSquare(x, y)) moves.push({ x, y, kind: "step" });
   }
   return moves;
 }
@@ -275,10 +291,12 @@ function normalizedRotations(catalog, type) {
   if (!Array.isArray(rotations) || rotations.length !== CARD_ROTATIONS[type]) {
     throw new Error(`The tile catalog for ${type} must define ${CARD_ROTATIONS[type]} rotations.`);
   }
-  return rotations.map((cells) => {
+  return rotations.map((rotation) => {
+    const cells = Array.isArray(rotation) ? rotation : rotation?.cells;
+    const edges = Array.isArray(rotation) ? [] : (rotation?.blockedEdges || []);
     if (!Array.isArray(cells) || cells.length === 0) throw new Error(`Invalid ${type} tile footprint.`);
     const seen = new Set();
-    return cells.map((cell) => {
+    const normalizedCells = cells.map((cell) => {
       if (!Array.isArray(cell) || cell.length !== 2 || !cell.every(Number.isInteger)) {
         throw new Error(`Invalid ${type} tile coordinate.`);
       }
@@ -288,11 +306,42 @@ function normalizedRotations(catalog, type) {
       seen.add(cellKey);
       return { x, y };
     });
+    const normalizedEdges = edges.map((edge) => {
+      if (!Array.isArray(edge) || edge.length !== 2
+        || edge.some((point) => !Array.isArray(point) || point.length !== 2 || !point.every(Number.isInteger))) {
+        throw new Error(`Invalid ${type} blocked edge.`);
+      }
+      const [a, b] = edge;
+      if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) !== 1) {
+        throw new Error(`A ${type} blocked edge must join adjacent squares.`);
+      }
+      return { from: { x: a[0], y: a[1] }, to: { x: b[0], y: b[1] } };
+    });
+    return { cells: normalizedCells, blockedEdges: normalizedEdges };
   });
 }
 
 function placementCells(origin, footprint) {
-  return footprint.map((cell) => ({ x: origin.x + cell.x, y: origin.y + cell.y }));
+  return footprint.cells.map((cell) => ({ x: origin.x + cell.x, y: origin.y + cell.y }));
+}
+
+function placementEdges(origin, footprint) {
+  return footprint.blockedEdges.map((edge) => ({
+    from: { x: origin.x + edge.from.x, y: origin.y + edge.from.y },
+    to: { x: origin.x + edge.to.x, y: origin.y + edge.to.y },
+  }));
+}
+
+function resolveLineClear(tiles) {
+  const cleared = lineClears(tiles);
+  const hasClear = cleared.rows.length > 0 || cleared.columns.length > 0;
+  if (!hasClear) return { tiles, removed: [], cleared };
+  const clearedCells = new Set([
+    ...cleared.rows.flatMap((y) => Array.from({ length: BOARD_SIZE }, (_, x) => key(x, y))),
+    ...cleared.columns.flatMap((x) => Array.from({ length: BOARD_SIZE }, (_, y) => key(x, y))),
+  ]);
+  const removed = tiles.filter((tile) => tile.cells.some((cell) => clearedCells.has(key(cell.x, cell.y))));
+  return { tiles: tiles.filter((tile) => !removed.includes(tile)), removed, cleared };
 }
 
 function lineClears(tiles) {
@@ -323,9 +372,13 @@ export function legalTilePlacements(state, seat = state.activeSeat, catalog) {
           if (cells.some((cell) => !inside(cell.x, cell.y)
             || occupied.has(key(cell.x, cell.y))
             || pawnCells.has(key(cell.x, cell.y)))) continue;
-          const added = new Set(cells.map((cell) => key(cell.x, cell.y)));
-          const combined = new Set([...occupied, ...added]);
-          if (!pathExists(state, player, combined) || !pathExists(state, opponentFor(state, seat), combined)) continue;
+          const candidate = {
+            id: card.id, type: card.type, owner: seat, cells,
+            blockedEdges: placementEdges({ x, y }, footprint),
+          };
+          const resolved = resolveLineClear([...state.tiles, candidate]);
+          if (!pathExists(state, player, resolved.tiles)
+            || !pathExists(state, opponentFor(state, seat), resolved.tiles)) continue;
           placements.push({ cardId: card.id, type: card.type, x, y, rotation, cells });
         }
       }
@@ -351,27 +404,24 @@ export function placeTile(state, seat, placement, expectedVersion, catalog, now 
   const pawnCells = new Set(next.players.map((p) => key(p.x, p.y)));
   if (cells.some((cell) => !inside(cell.x, cell.y) || occupied.has(key(cell.x, cell.y))
     || pawnCells.has(key(cell.x, cell.y)))) throw new Error("That tile placement overlaps or leaves the board.");
-  const added = new Set(cells.map((cell) => key(cell.x, cell.y)));
-  const combined = new Set([...occupied, ...added]);
-  if (!pathExists(next, playerFor(next, seat), combined)
-    || !pathExists(next, opponentFor(next, seat), combined)) {
+  const candidate = {
+    id: card.id, type: card.type, owner: seat, cells,
+    blockedEdges: placementEdges(placement, footprint),
+  };
+  const resolved = resolveLineClear([...next.tiles, candidate]);
+  if (!pathExists(next, playerFor(next, seat), resolved.tiles)
+    || !pathExists(next, opponentFor(next, seat), resolved.tiles)) {
     throw new Error("A tile must leave both pawns a route to their goal.");
   }
 
-  next.tiles.push({ id: card.id, type: card.type, owner: seat, cells });
+  next.tiles = [...next.tiles, candidate];
   next.hands[seat].splice(cardIndex, 1);
-  const cleared = lineClears(next.tiles);
-  const didClear = cleared.rows.length > 0 || cleared.columns.length > 0;
+  const didClear = resolved.removed.length > 0;
   if (didClear) {
-    // Current interpretation pending visual confirmation: a tile touching a
-    // completed row/column is removed as a whole, not merely clipped.
-    const clearedCells = new Set([
-      ...cleared.rows.flatMap((y) => Array.from({ length: BOARD_SIZE }, (_, x) => key(x, y))),
-      ...cleared.columns.flatMap((x) => Array.from({ length: BOARD_SIZE }, (_, y) => key(x, y))),
-    ]);
-    const removed = next.tiles.filter((tile) => tile.cells.some((cell) => clearedCells.has(key(cell.x, cell.y))));
-    next.tiles = next.tiles.filter((tile) => !removed.includes(tile));
-    next.discard.push(...removed.map((tile) => ({ id: tile.id, type: tile.type })));
+    // Provisional interpretation pending visual confirmation: a tile touching
+    // a completed row/column is removed whole, including its blocked edges.
+    next.tiles = resolved.tiles;
+    next.discard.push(...resolved.removed.map((tile) => ({ id: tile.id, type: tile.type })));
     next.bonusActions += 1;
     next.lastAction = `${playerFor(next, seat).name} cleared a line and earned a bonus action.`;
   } else {
