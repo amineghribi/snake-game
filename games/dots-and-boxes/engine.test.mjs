@@ -43,7 +43,7 @@ test("rejects stale versions, invalid edges, and duplicate edges", () => {
     seat: 0, orientation: "h", row: 0, col: 0, expectedVersion: 7,
   }), "STALE_VERSION");
   errorCode(() => move(state, 0, "diagonal", 0, 0), "INVALID_EDGE");
-  errorCode(() => move(state, 0, "h", 1, 0), "NOT_YOUR_TURN");
+  errorCode(() => move(state, 0, "h", 2, 0), "INVALID_EDGE");
   const after = move(state, 0, "h", 0, 0);
   errorCode(() => move(after, 1, "h", 0, 0), "EDGE_ALREADY_TAKEN");
 });
@@ -81,10 +81,18 @@ test("supports 4-player scoring without mutating the prior snapshot", () => {
 });
 
 test("detects a tie when the final scores are equal", () => {
-  let state = createInitialState({ playerCount: 2, boardSize: 1 });
-  state = move(state, 0, "h", 0, 0);
-  state = move(state, 1, "v", 0, 0);
-  state = move(state, 0, "h", 1, 0);
-  // Last edge necessarily awards the only box to seat 1; a tied result is not possible on a 1-box board.
-  assert.deepEqual(state.scores, [0, 1]);
+  const state = createInitialState({ playerCount: 2, boardSize: 2 });
+  state.edges = {
+    "h:0:0": true, "h:1:0": true, "v:0:0": true, "v:0:1": true,
+    "h:0:1": true, "h:1:1": true, "v:0:2": true,
+    "h:2:0": true, "v:1:0": true, "v:1:1": true, "v:1:2": true,
+  };
+  state.boxes = [0, 0, 1, null];
+  state.scores = [2, 1];
+  state.turn = 1;
+
+  const after = move(state, 1, "h", 2, 1);
+  assert.deepEqual(after.scores, [2, 2]);
+  assert.deepEqual(after.winnerSeats, [0, 1]);
+  assert.equal(after.status, "finished");
 });
