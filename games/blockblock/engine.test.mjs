@@ -127,6 +127,34 @@ test("hides both private hands in public state and reveals only the requesting s
   assert.notDeepEqual(white.hand,black.hand);
 });
 
+
+test("pathfinding respects blocked movement edges rather than build-slot occupancy", () => {
+  const state = game();
+  state.tiles = Array.from({length:BOARD_SIZE},(_,x)=>({
+    id:`barrier-${x}`,type:"I",owner:2,cells:[{x,y:5}],
+    blockedEdges:[{from:{x,y:5},to:{x,y:6}}],
+  }));
+  assert.equal(hasPathToGoal(state,1),false);
+  assert.equal(hasPathToGoal(state,2),true);
+});
+
+test("a completed build-slot line clears tiles and preserves the remaining hand for a bonus action", () => {
+  const state = game();
+  state.tiles = Array.from({length:9},(_,i)=>({
+    id:`row-${i+2}`,type:"I",owner:2,cells:[{x:i+2,y:5}],
+  }));
+  const selected = state.hands[1].find(card=>card.type==="I");
+  assert.ok(selected);
+  const before = state.hands[1].filter(card=>card.id!==selected.id);
+  const next = placeTile(state,1,{cardId:selected.id,x:0,y:5,rotation:0},0,catalog,100,fixedRng);
+  assert.equal(next.tiles.length,0);
+  assert.deepEqual(next.hands[1],before);
+  assert.equal(next.activeSeat,1);
+  assert.equal(next.actionCount,1);
+  assert.equal(next.bonusActions,0);
+  assert.ok(next.discard.some(card=>card.id===selected.id));
+});
+
 test("resignation awards the match to the opponent", () => {
   const next = resign(game(),1,0,100);
   assert.equal(next.status,"finished");
