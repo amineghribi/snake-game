@@ -123,7 +123,7 @@ begin
   if not found then raise exception 'Your room session is invalid. Rejoin with the room code.'; end if;
   select state into g from public.chk_private_games where room_id=r.id;
   return jsonb_build_object('code',r.code,'status',r.status,'public',r.public_state,'seat',pl.seat,
-    'game_state',g - 'winner' - 'chain_from');
+    'game_state',g);
 end;
 $$;
 
