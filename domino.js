@@ -2,6 +2,7 @@
 let dominoSelectedTile=null;
 let dominoLang='en';
 let dominoNotice=null,dominoNoticeError=false;
+const dominoLobbyDefaults={badge:document.querySelector('#lobby .badge').textContent,title:document.querySelector('#lobby h1').innerHTML,text:document.querySelector('#lobby p').textContent};
 const dominoI18n={
   en:{waiting:'Waiting for players',playing:'Your turn',opponent:'Waiting for opponent',round:'Round finished',finished:'Match finished',
     chain:'DOMINO CHAIN',hand:'YOUR TILES',left:'Play on left',right:'Play on right',draw:'Draw tile',pass:'Pass',
@@ -19,10 +20,27 @@ const dominoI18n={
     points:'نقطة',seat:'اللاعب',you:'أنت',leftEnd:'يسار',rightEnd:'يمين',empty:'لا توجد حجارة',tile:'حجر'}
 };
 const dominoT=k=>dominoI18n[dominoLang][k]||k;
+function dominoApplyLobbyLanguage(){
+  if(selectedGame!=='domino')return;
+  const ar=dominoLang==='ar';
+  $('lobby').dir=ar?'rtl':'ltr';
+  document.querySelector('#lobby .badge').textContent=ar?'🇹🇳 لعبة الدومينو · متعددة اللاعبين':'🇹🇳 DOMINO · MULTIPLAYER';
+  document.querySelector('#lobby h1').innerHTML=ar?'دومينو.<br><em>العب مع أصدقائك.</em>':'Dominoes.<br><em>Play with friends.</em>';
+  document.querySelector('#lobby p').textContent=ar?'اختر عدد اللاعبين، أنشئ غرفة خاصة وشارك الرمز مع أصدقائك.':'Choose your player count, create a private room, and share its code with friends.';
+  $('nickname').placeholder=ar?'اسم اللاعب':'Your nickname';
+  $('create').textContent=ar?'إنشاء غرفة':'Create a room';
+  $('roomcode').placeholder=ar?'أدخل رمز الغرفة':'Enter room code';
+  $('join').textContent=ar?'الانضمام إلى غرفة':'Join a room';
+  $('lobbyHint').textContent=ar?'دومينو مزدوجة الستة · من لاعبين إلى أربعة · نقاط فردية':'Double-Six Draw · 2–4 players · individual scoring';
+  $('dominoOptions').querySelector('label').textContent=ar?'عدد اللاعبين في غرفة الدومينو':'Players in your Domino room';
+  $('dominoOptions').querySelector('.hint').textContent=ar?'دومينو مزدوجة الستة · نقاط فردية · العربية والإنجليزية':'Double-Six Draw · Individual scoring · Arabic / English';
+  $('dominoLobbyLang').querySelector('button').textContent=ar?'English':'العربية';
+}
 function dominoSetLanguage(lang){
   dominoLang=lang;
   const root=$('dominoGame');if(root)root.dir=lang==='ar'?'rtl':'ltr';
   $('dominoLanguage').textContent=lang==='ar'?'English':'العربية';
+  dominoApplyLobbyLanguage();
   dominoRender();
 }
 function dominoSetMessage(message,isError=false){
@@ -30,6 +48,16 @@ function dominoSetMessage(message,isError=false){
   const el=$('dominoLog');if(!el)return;
   el.textContent=dominoNotice||'';el.classList.toggle('error',dominoNoticeError);
 }
+document.querySelector('[data-game="domino"]').addEventListener('click',()=>{
+  $('dominoLobbyLang').classList.remove('hidden');
+  dominoApplyLobbyLanguage();
+});
+document.querySelectorAll('.game-choice').forEach(btn=>{
+  if(btn.dataset.game==='domino')return;
+  btn.addEventListener('click',()=>{$('dominoLobbyLang').classList.add('hidden');$('lobby').dir='ltr';});
+});
+$('dominoLobbyLang').querySelector('button').addEventListener('click',()=>dominoSetLanguage(dominoLang==='en'?'ar':'en'));
+
 function dominoIsPlayable(tile,left,right){
   return Number(tile.a)===Number(left)||Number(tile.b)===Number(left)||
     Number(tile.a)===Number(right)||Number(tile.b)===Number(right);
