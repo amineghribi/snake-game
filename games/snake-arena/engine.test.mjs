@@ -41,6 +41,15 @@ test("queues a legal turn and rejects an immediate reverse", () => {
   assert.equal(state.players[0].pendingDirection, null);
 });
 
+test("checks reversals against the current heading even when a turn is queued", () => {
+  const state = createGame({ playerNames: ["A", "B"], rng: fixedRng });
+  const turned = setDirection(state, 1, "up", state.version);
+  assert.throws(() => setDirection(turned, 1, "left", turned.version), /cannot reverse/);
+  const cancelled = setDirection(turned, 1, "right", turned.version);
+  assert.equal(cancelled.players[0].pendingDirection, null);
+  assert.equal(cancelled.version, turned.version + 1);
+});
+
 test("rejects stale direction changes and stale tick advances", () => {
   const state = createGame({ playerNames: ["A", "B"], rng: fixedRng });
   assert.throws(() => setDirection(state, 1, "up", 99), /game changed/);
