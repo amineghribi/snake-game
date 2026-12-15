@@ -22,11 +22,38 @@ if (/service_role|sb_secret_/i.test(html)) {
   process.exit(1);
 }
 
+// Catch duplicate static IDs before game scripts bind event handlers to ambiguous nodes.
+const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map((match) => match[1]);
+const seenIds = new Set();
+const duplicateIds = new Set();
+for (const id of ids) {
+  if (seenIds.has(id)) duplicateIds.add(id);
+  seenIds.add(id);
+}
+if (duplicateIds.size) {
+  console.error("Duplicate HTML IDs:", [...duplicateIds].join(", "));
+  process.exit(1);
+}
+
+// Fail early if a locally hosted client script is referenced but missing from the repo.
+const localScripts = [...html.matchAll(/<script\\b[^>]*\\bsrc=["']([^"']+)["'][^>]*>/gi)]
+  .map((match) => match[1])
+  .filter((src) => !/^(?:[a-z]+:)?\\/\\//i.test(src) && !src.startsWith("data:"));
+const missingScripts = localScripts.filter((src) => {
+  const cleanSrc = src.split(/[?#]/, 1)[0];
+  const resolved = path.resolve(process.cwd(), cleanSrc);
+  return !resolved.startsWith(process.cwd() + path.sep) || !fs.existsSync(resolved);
+});
+if (missingScripts.length) {
+  console.error("Missing or unsafe local script references:", missingScripts.join(", "));
+  process.exit(1);
+}
+
 const rootJs = fs.readdirSync(".").filter((file) => file.endsWith(".js"));
 const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "game-platform-check-"));
-const inlineScripts = [...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
+const inlineScripts = [...html.matchAll(/<script\\b(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/script>/gi)];
 
-const filesToCheck = [...rootJs];
+const filesToCheck = [...new Set([...rootJs, ...localScripts.map((src) => src.split(/[?#]/, 1)[0].replace(/^\\.\\//, ""))])];
 for (let i = 0; i < inlineScripts.length; i += 1) {
   const file = path.join(tempDir, `inline-${i + 1}.js`);
   fs.writeFileSync(file, inlineScripts[i][1]);
@@ -38,7 +65,7 @@ for (const file of filesToCheck) {
   const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
   if (result.status !== 0) {
     failed = true;
-    console.error(`\nSyntax check failed: ${file}\n${result.stderr || result.stdout}`);
+    console.error(`\\nSyntax check failed: ${file}\\n${result.stderr || result.stdout}`);
   } else {
     console.log(`OK: ${file}`);
   }
@@ -46,4 +73,4 @@ for (const file of filesToCheck) {
 
 fs.rmSync(tempDir, { recursive: true, force: true });
 if (failed) process.exit(1);
-console.log(`Validated ${filesToCheck.length} JavaScript file(s) and required game selectors.`);
+console.log(`Validated ${filesToCheck.length} JavaScript file(s), ${seenIds.size} unique HTML IDs, local script references, and required game selectors.`);
