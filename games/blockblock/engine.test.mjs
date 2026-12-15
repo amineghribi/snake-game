@@ -170,6 +170,7 @@ test("the active player's clock can expire and award the match to the opponent",
   assert.equal(next.result,"timeout");
   assert.equal(next.winnerSeat,2);
   assert.equal(next.actionCount,0);
+  assert.equal(next.version,1,"a terminal timeout must advance the version");
 });
 
 test("a 100th action is a draw even if it reaches the goal on that action", () => {
