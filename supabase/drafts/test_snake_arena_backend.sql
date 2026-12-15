@@ -20,7 +20,7 @@ create table public.chk_players (
  token text not null unique, name text not null, seat integer not null check(seat between 1 and 4),
  created_at timestamptz not null default now(), unique(room_id,seat)
 );
-ir snake_arena_backend.sql
+\ir snake_arena_backend.sql
 
 do $$
 declare
