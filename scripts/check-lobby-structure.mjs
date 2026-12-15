@@ -59,6 +59,8 @@ const requiredRoutes = [
   ["Rummy join", "rpc('rummy_join_room'"],
   ["Domino join", "rpc('domino_join_room'"],
   ["Chess join", "chessJoin()"],
+  ["Blockblock create", "window.blockblockCreate()"],
+  ["Blockblock join", "window.blockblockJoin()"],
   ["Chess Edge Function", "functions.invoke('chess'"],
 ];
 for (const [label, fragment] of requiredRoutes) {
@@ -71,8 +73,8 @@ for (const fragment of [
 ]) {
   if (!kharbga.includes(fragment)) throw new Error(`Kharbga room handler is not wired: ${fragment}`);
 }
-for (const script of ['src="./rummy.js"', 'src="./kharbga.js"', 'src="./domino.js"']) {
+for (const script of ['src="./rummy.js"', 'src="./kharbga.js"', 'src="./domino.js"', 'src="./blockblock.mjs"']) {
   if (!html.includes(script)) throw new Error(`Missing game script: ${script}`);
 }
-console.log("Room routing check passed for Chkobba, Rummy, Kharbga, Chess, and Domino.");
+console.log("Room routing check passed for Chkobba, Rummy, Kharbga, Chess, Domino, and Blockblock.");
 console.log("Lobby structure check passed: every game can access the shared room controls.");
