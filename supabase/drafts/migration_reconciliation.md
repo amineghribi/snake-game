@@ -126,3 +126,22 @@ Read-only inspection of the current `chk_*` functions shows:
 Recommended remediation design (not applied): schema-qualify every table and helper reference in each privileged function; set a trusted fixed search path with `pg_catalog` first and `pg_temp` last; revoke EXECUTE from PUBLIC explicitly and grant only the intended client role(s) after confirming the frontend's actual role usage. Validate on a development database with tests for normal room creation/join/play, invalid tokens, cross-room access, and temporary-name shadowing.
 
 **No function definitions, ACLs, RLS policies, or production data were changed.**
+
+
+## Live table, policy, trigger, and constraint inventory
+
+Additional read-only catalog inspection returned these five application tables:
+
+- `public.chk_rooms`: RLS enabled; columns include UUID id, unique room code, status, public_state JSONB, game_type, and max_players. Its current game-type CHECK lists only Chkobba, Rummy, Chess, Domino, and Kharbga.
+- `public.chk_players`: RLS enabled; room_id, token, name, seat; unique token and unique (room_id, seat).
+- `public.chk_private_games`: RLS enabled; room_id primary key and private state JSONB.
+- `private.chess_games`: RLS enabled; FEN, active color, clocks, version, moves, draw offer, status, result, timestamps.
+- `private.domino_games`: RLS enabled; room_id primary key, private state JSONB, updated_at.
+
+The only row returned by `pg_policies` for these schemas is a permissive SELECT policy on `public.chk_rooms` for `anon` and `authenticated`, with predicate `true`. No policies were returned for the other four tables. All five tables have RLS enabled according to the table inventory. This means direct client access to those other tables is not granted by a row policy; game access is mediated through the SECURITY DEFINER RPCs and service-role-backed paths currently in use.
+
+One non-internal trigger was found: `chk_rooms_score_log`, a BEFORE UPDATE OF `public_state` trigger invoking `chk_append_score_log()`.
+
+The live constraint inventory confirms cascading foreign keys from player/private game rows to `chk_rooms`, room-code uniqueness, seat uniqueness, valid room status, and max_players range 2–4. These definitions should be included in any future baseline and compared exactly, including indexes and grants.
+
+This inventory is an observed catalog snapshot only; it is not a generated full schema dump and does not identify which migration created each object.
