@@ -53,9 +53,9 @@ begin
  -- Three- and four-seat room lifecycle.
  c:=public.memory_create_room('Three A',3,4);v_code:=c->>'code';t:=c->>'token';
  j:=public.memory_join_room(v_code,'Three B');
- if (public.memory_get_room(v_code,t)->>'status')<>'waiting' then raise exception 'Three-player room started early.';end if;
+ if (public.memory_get_room(v_code,t)->>'status')<>'waiting' or public.memory_get_room(v_code,t)->'public'->>'status'<>'waiting' then raise exception 'Three-player room started early.';end if;
  j:=public.memory_join_room(v_code,'Three C');
- if (public.memory_get_room(v_code,t)->>'status')<>'playing' then raise exception 'Three-player room did not start.';end if;
+ if (public.memory_get_room(v_code,t)->>'status')<>'playing' or public.memory_get_room(v_code,t)->'public'->>'status'<>'playing' then raise exception 'Three-player room did not start.';end if;
  c:=public.memory_create_room('Four A',4,4);v_code:=c->>'code';t:=c->>'token';
  perform public.memory_join_room(v_code,'Four B');perform public.memory_join_room(v_code,'Four C');perform public.memory_join_room(v_code,'Four D');
  if (public.memory_get_room(v_code,t)->>'status')<>'playing' then raise exception 'Four-player room did not start.';end if;
