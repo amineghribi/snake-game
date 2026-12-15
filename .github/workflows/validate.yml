@@ -35,6 +35,8 @@ jobs:
           persist-credentials: false
       - name: Check JavaScript syntax and required game modes
         run: node scripts/check-inline-js.mjs
+      - name: Check lobby option container structure
+        run: node scripts/check-lobby-structure.mjs
       - name: Test Snake Arena simulation engine
         run: node --test games/snake-arena/engine.test.mjs
       - name: Install PostgreSQL client
