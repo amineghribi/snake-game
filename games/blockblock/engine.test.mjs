@@ -54,7 +54,6 @@ test("uses side detours when the straight jump is blocked", () => {
   const state = game();
   state.players[0].x=5; state.players[0].y=5;
   state.players[1].x=5; state.players[1].y=4;
-  state.tiles.push({id:"wall",type:"I",owner:2,cells:[{x:5,y:3}]});
   state.tiles.push({id:"wall",type:"I",owner:2,cells:[{x:1,y:1}],blockedEdges:[{from:{x:5,y:4},to:{x:5,y:3}}]});
   const moves = legalPawnMoves(state,1);
   assert.ok(moves.some(m => m.x===4 && m.y===4 && m.kind==="detour"));
