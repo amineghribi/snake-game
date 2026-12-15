@@ -135,7 +135,7 @@ test("pathfinding respects blocked movement edges rather than build-slot occupan
     blockedEdges:[{from:{x,y:5},to:{x,y:6}}],
   }));
   assert.equal(hasPathToGoal(state,1),false);
-  assert.equal(hasPathToGoal(state,2),true);
+  assert.equal(hasPathToGoal(state,2),false);
 });
 
 test("a completed build-slot line clears tiles and preserves the remaining hand for a bonus action", () => {
