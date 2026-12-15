@@ -2,6 +2,10 @@
 -- Apply only to an isolated Supabase development branch after migration drift review.
 begin;
 
+alter table public.chk_rooms drop constraint if exists chk_rooms_game_type_check;
+alter table public.chk_rooms add constraint chk_rooms_game_type_check
+  check (game_type = any (array['chkobba','rummy','chess','domino','kharbga','dots','memory']::text[]));
+
 create table if not exists private.memory_games (
   room_id uuid primary key references public.chk_rooms(id) on delete cascade,
   state jsonb not null,
@@ -22,7 +26,7 @@ declare
   v_revealed boolean;
 begin
   for v_item in select value from jsonb_array_elements(p_state->'matchedPairs') loop
-    v_visible := v_visible || jsonb_build_array(v_item->>0, v_item->>1);
+    v_visible := v_visible || jsonb_build_array((v_item->>0)::integer, (v_item->>1)::integer);
   end loop;
   for v_item in select value from jsonb_array_elements(p_state->'revealed') loop
     v_visible := v_visible || jsonb_build_array(v_item);
@@ -43,7 +47,7 @@ begin
     'version',p_state->'version','turn',p_state->'turn',
     'status',p_state->'status','phase',p_state->'phase',
     'cards',coalesce(v_cards,'[]'::jsonb),'scores',p_state->'scores',
-    'winnerSeats',p_state->'winnerSeats','lastAction',p_state->'lastAction',
+    'winnerSeats',p_state->'winnerSeats','lastAction',p_state->'lastAction','players',coalesce(p_state->'players','[]'::jsonb),
     'mismatchUntil',case when p_state->>'phase'='mismatch' then p_state->'mismatchUntil' else null end
   );
 end;
@@ -71,7 +75,8 @@ begin
     'version',0,'turn',0,'status','playing','phase','first_pick','deck',v_deck,
     'revealed','[]'::jsonb,'matchedPairs','[]'::jsonb,
     'scores',(select jsonb_agg(0 order by n) from generate_series(1,p_max_players) n),
-    'mismatchUntil',null,'nextTurn',null,'winnerSeats','[]'::jsonb,'lastAction',null);
+    'mismatchUntil',null,'nextTurn',null,'winnerSeats','[]'::jsonb,'lastAction',null,
+    'players',jsonb_build_array(jsonb_build_object('name',trim(p_name),'seat',1)));
   insert into public.chk_rooms(code,status,public_state,game_type,max_players)
   values(v_code,'waiting',private.memory_public_state(v_state),'memory',p_max_players) returning id into v_room;
   insert into public.chk_players(room_id,token,name,seat) values(v_room,v_token,trim(p_name),1);
