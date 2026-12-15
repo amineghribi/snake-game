@@ -30,7 +30,7 @@ test("public projection never leaks unrevealed card identities", () => {
   const state=createInitialState({playerCount:2,deck:["A","B","C","D","A","B","C","D"]});
   const publicState=toPublicState(state);
   assert.ok(publicState.cards.every(card=>card.value===null));
-  const revealed=pick(state,{seat:0,index:0});
+  const revealed=pick(state,0,0);
   const view=toPublicState(revealed);
   assert.equal(view.cards[0].value,"A");
   assert.equal(view.cards[1].value,null);
