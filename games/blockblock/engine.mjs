@@ -246,6 +246,8 @@ function debitClock(state, seat, now) {
     state.result = "timeout";
     state.winnerSeat = seat === 1 ? 2 : 1;
     state.lastAction = `${playerFor(state, state.winnerSeat).name} wins on time.`;
+    state.clockStartedAt = null;
+    state.version += 1;
     return false;
   }
   return true;
