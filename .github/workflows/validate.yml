@@ -37,6 +37,12 @@ jobs:
         run: node scripts/check-inline-js.mjs
       - name: Check lobby option container structure
         run: node scripts/check-lobby-structure.mjs
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Snake Arena Edge Function
+        run: deno check --no-lock supabase/functions/snake-arena/index.ts
       - name: Test Snake Arena simulation engine
         run: node --test games/snake-arena/engine.test.mjs
       - name: Install PostgreSQL client
