@@ -261,11 +261,9 @@ export function movePawn(state, seat, destination, expectedVersion, now = Date.n
   const player = playerFor(next, seat);
   player.x = move.x;
   player.y = move.y;
-  next.discard.push(...next.hands[seat], ...next.hands[seat === 1 ? 2 : 1]);
-  next.hands[1] = [];
-  next.hands[2] = [];
-  drawCards(next, 1, HAND_SIZE, rng);
-  drawCards(next, 2, HAND_SIZE, rng);
+  next.discard.push(...next.hands[seat]);
+  next.hands[seat] = [];
+  drawCards(next, seat, HAND_SIZE, rng);
   next.lastAction = `${player.name} moved (${move.kind}).`;
   next.bonusActions = 0;
   completeAction(next, seat, now);
@@ -373,6 +371,7 @@ export function placeTile(state, seat, placement, expectedVersion, catalog, now 
     ]);
     const removed = next.tiles.filter((tile) => tile.cells.some((cell) => clearedCells.has(key(cell.x, cell.y))));
     next.tiles = next.tiles.filter((tile) => !removed.includes(tile));
+    next.discard.push(...removed.map((tile) => ({ id: tile.id, type: tile.type })));
     next.bonusActions += 1;
     next.lastAction = `${playerFor(next, seat).name} cleared a line and earned a bonus action.`;
   } else {
