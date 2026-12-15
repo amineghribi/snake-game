@@ -50,7 +50,7 @@ begin
   v_token := replace(gen_random_uuid()::text || gen_random_uuid()::text,'-','');
 
   select jsonb_agg(0 order by n) into v_scores from generate_series(1,p_max_players) n;
-  select jsonb_agg(null order by n) into v_boxes from generate_series(1,16) n;
+  select jsonb_agg(null::jsonb order by n) into v_boxes from generate_series(1,16) n;
   v_players := jsonb_build_array(jsonb_build_object('name',trim(p_name),'seat',1));
   v_state := jsonb_build_object(
     'game','dots-and-boxes','board_size',4,'player_count',p_max_players,
@@ -204,7 +204,8 @@ begin
     raise exception 'The game changed. Refresh before moving.';
   end if;
   if pl.seat <> (v_state->>'turn')::integer then raise exception 'It is not your turn.'; end if;
-  if p_orientation not in ('h','v') then raise exception 'Invalid edge orientation.'; end if;
+  if p_orientation is null or p_orientation not in ('h','v') then raise exception 'Invalid edge orientation.'; end if;
+  if p_row is null or p_col is null then raise exception 'Edge coordinates are required.'; end if;
 
   if p_orientation='h' then
     if p_row not between 0 and 4 or p_col not between 0 and 3 then raise exception 'Edge is outside the board.'; end if;
@@ -255,9 +256,9 @@ begin
   ) into v_finished;
   select max(value::integer) into v_max_score from jsonb_array_elements_text(v_scores);
   if v_finished then
-    select coalesce(jsonb_agg(seat order by seat),'[]'::jsonb) into v_winners
-    from generate_series(1,r.max_players) as seat
-    where (v_scores->>(seat-1))::integer=v_max_score;
+    select coalesce(jsonb_agg(s.seat order by s.seat),'[]'::jsonb) into v_winners
+    from generate_series(1,r.max_players) as s(seat)
+    where (v_scores->>(s.seat-1))::integer=v_max_score;
   else
     v_winners := '[]'::jsonb;
   end if;
