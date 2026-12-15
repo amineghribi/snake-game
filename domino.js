@@ -43,14 +43,14 @@ function dominoTileNode(tile,chainTile=false){
   el.append(a,b);return el;
 }
 function dominoHandTile(tile,playable){
-  const el=dominoTileNode(tile,false);el.classList.add('domino-hand-tile');
+  const el=document.createElement('button');el.type='button';el.className='domino-tile domino-hand-tile';
   if(tile.id===dominoSelectedTile)el.classList.add('selected');
   if(!playable)el.classList.add('unplayable');
-  el.setAttribute('role','button');el.tabIndex=0;
+  const a=document.createElement('span'),b=document.createElement('span');
+  a.className='domino-face';b.className='domino-face';a.textContent=tile.a;b.textContent=tile.b;el.append(a,b);
   el.disabled=busy||view?.status!=='playing'||view.public?.phase!=='playing'||Number(view.public?.turn)!==Number(view.seat);
   el.title=(tile.a+'|'+tile.b)+(playable?' · playable':'');
   el.onclick=()=>{dominoSelectedTile=dominoSelectedTile===tile.id?null:tile.id;dominoRender();};
-  el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.onclick();}};
   return el;
 }
 async function dominoLoadRoom(){
