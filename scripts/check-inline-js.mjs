@@ -10,10 +10,17 @@ if (!fs.existsSync(htmlPath)) {
 }
 
 const html = fs.readFileSync(htmlPath, "utf8");
-const requiredModes = ["chkobba", "rummy", "kharbga", "chess"];
+const requiredModes = ["chkobba", "rummy", "kharbga", "chess", "domino"];
 const missingModes = requiredModes.filter((mode) => !html.includes('data-game="' + mode + '"'));
 if (missingModes.length) {
   console.error("Missing game selectors:", missingModes.join(", "));
+  process.exit(1);
+}
+
+const requiredDominoIds = ["dominoGame", "dominoPlayers", "dominoScores", "dominoChain", "dominoHand", "dominoLog"];
+const missingDominoIds = requiredDominoIds.filter((id) => !html.includes('id="' + id + '"'));
+if (missingDominoIds.length) {
+  console.error("Missing Domino UI elements:", missingDominoIds.join(", "));
   process.exit(1);
 }
 
