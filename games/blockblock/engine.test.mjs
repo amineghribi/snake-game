@@ -176,6 +176,8 @@ test("a 100th action is a draw even if it reaches the goal on that action", () =
   const state = game();
   state.actionCount=99;
   state.players[0].y=1;
+  state.players[1].x=0;
+  state.players[1].y=0;
   state.activeSeat=1;
   const next=movePawn(state,1,{x:5,y:0},0,100,fixedRng);
   assert.equal(next.status,"finished");
