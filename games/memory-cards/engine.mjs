@@ -76,10 +76,15 @@ function validateState(state) {
 
 export function createDeck({ pairs = 8, random = Math.random } = {}) {
   assertInt(pairs, 4, 32, "INVALID_PAIR_COUNT", "Choose between 4 and 32 pairs.");
+  if (typeof random !== "function") fail("INVALID_RANDOM", "A random-number function is required.");
   const deck = Array.from({ length: pairs }, (_, index) => String(index + 1))
     .flatMap((value) => [value, value]);
   for (let i = deck.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(random() * (i + 1));
+    const sample = random();
+    if (!Number.isFinite(sample) || sample < 0 || sample >= 1) {
+      fail("INVALID_RANDOM", "Random values must be between 0 and 1.");
+    }
+    const j = Math.floor(sample * (i + 1));
     [deck[i], deck[j]] = [deck[j], deck[i]];
   }
   return deck;
@@ -138,6 +143,7 @@ export function pickCard(state, { seat, index, expectedVersion, now = Date.now()
   assertInt(seat, 0, state.playerCount - 1, "INVALID_SEAT", "Invalid player seat.");
   if (seat !== state.turn) fail("NOT_YOUR_TURN", "It is not your turn.");
   if (state.phase === "mismatch") fail("MISMATCH_PENDING", "Wait for the two cards to turn face down.");
+  if (!Number.isFinite(now)) fail("INVALID_TIME", "A valid server timestamp is required.");
   assertInt(index, 0, state.deck.length - 1, "INVALID_CARD", "Invalid card position.");
 
   const matched = new Set(state.matchedPairs.flatMap(([a, b]) => [a, b]));
