@@ -32,7 +32,7 @@
 
 The check validates root-level JavaScript syntax, extracts and checks inline JavaScript from `index.html`, checks that the four existing game selectors remain present, and rejects obvious service-role/secret-key strings in browser HTML.
 
-The Vercel preview build is READY. A GitHub Actions run for the workflow was not observed yet; verify Actions are enabled and inspect the workflow run before treating CI as proven.
+The Vercel preview build is READY. GitHub Actions run #2 completed successfully: JavaScript syntax and platform smoke checks passed. Workflow run: https://github.com/amineghribi/snake-game/actions/runs/49573692772.
 
 ## Supabase migration drift
 
