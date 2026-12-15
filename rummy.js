@@ -3,6 +3,7 @@ let rummySelectedDiscard=null;
 let rummyGroupMode=false;
 let rummyGroupSelection=[];
 let rummyGroups=[];
+let rummyLastAction=null;
 
 function rummyCardNode(card){
   const el=document.createElement('button');
@@ -37,6 +38,7 @@ async function rummyLoadRoom(){
   const data=await rpc('rummy_get_room',{p_code:current.code,p_token:current.token});
   if(seq!==viewRequest)return;
   view=data;
+  rummyLastAction=null;
   showGame();
   rummyResetBuilder();
   rummyRender();
@@ -93,7 +95,7 @@ function rummyRender(){
   const hand=view.my_hand||[];
   $('rummyHand').replaceChildren(...hand.map(rummyCardNode));
   $('rummyHandCount').textContent=hand.length+' cards';
-  if(!busy)$('rummyLog').textContent=p.last_action||'Draw a card when it is your turn.';
+  if(p.last_action&&p.last_action!==rummyLastAction){rummyLastAction=p.last_action;rummySetMessage(p.last_action);}
   const active=view.status==='playing'&&Number(p.turn)===Number(view.seat);
   const canDraw=active&&p.phase==='draw';
   const canDiscard=active&&p.phase==='discard';
