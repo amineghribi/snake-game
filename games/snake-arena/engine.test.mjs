@@ -37,7 +37,7 @@ test("queues a legal turn and rejects an immediate reverse", () => {
   const state = createGame({ playerNames: ["A", "B"], rng: fixedRng });
   const turned = setDirection(state, 1, "up", state.version);
   assert.equal(turned.players[0].pendingDirection, "up");
-  assert.throws(() => setDirection(turned, 1, "down", turned.version), /cannot reverse/);
+  assert.throws(() => setDirection(turned, 1, "left", turned.version), /cannot reverse/);
   assert.equal(state.players[0].pendingDirection, null);
 });
 
