@@ -61,8 +61,8 @@ declare
   v_room uuid; v_code text; v_token text; v_deck jsonb; v_state jsonb;
 begin
   if length(trim(coalesce(p_name,''))) not between 1 and 18 then raise exception 'Enter a nickname (1–18 characters).'; end if;
-  if p_max_players not between 2 and 4 then raise exception 'Choose 2, 3, or 4 players.'; end if;
-  if p_pairs not between 4 and 32 then raise exception 'Choose between 4 and 32 pairs.'; end if;
+  if p_max_players is null or p_max_players not between 2 and 4 then raise exception 'Choose 2, 3, or 4 players.'; end if;
+  if p_pairs is null or p_pairs not between 4 and 32 then raise exception 'Choose between 4 and 32 pairs.'; end if;
   loop
     v_code:=upper(substr(md5(random()::text||clock_timestamp()::text),1,6));
     exit when not exists(select 1 from public.chk_rooms where code=v_code);
@@ -139,10 +139,10 @@ begin
   if not found then raise exception 'Invalid room session.'; end if;
   if r.status<>'playing' then raise exception 'The game has not started or is finished.'; end if;
   select state into s from private.memory_games where room_id=r.id for update;
-  if (s->>'version')::integer<>p_expected_version then raise exception 'The game changed. Refresh and try again.'; end if;
+  if p_expected_version is distinct from (s->>'version')::integer then raise exception 'The game changed. Refresh and try again.'; end if;
   if (pl.seat-1)<>(s->>'turn')::integer then raise exception 'It is not your turn.'; end if;
   if s->>'phase'='mismatch' then raise exception 'Wait for the cards to turn face down.'; end if;
-  if p_index<0 or p_index>=jsonb_array_length(s->'deck') then raise exception 'Invalid card position.'; end if;
+  if p_index is null or p_index<0 or p_index>=jsonb_array_length(s->'deck') then raise exception 'Invalid card position.'; end if;
   if s->'revealed' @> jsonb_build_array(p_index) or exists(select 1 from jsonb_array_elements(s->'matchedPairs') q where (q->>0)::int=p_index or (q->>1)::int=p_index) then raise exception 'That card is already revealed or matched.'; end if;
   s:=jsonb_set(s,'{version}',to_jsonb((s->>'version')::int+1),true);
   if s->>'phase'='first_pick' then
@@ -188,7 +188,7 @@ begin
   if not found then raise exception 'Invalid room session.'; end if;
   select state into s from private.memory_games where room_id=r.id for update;
   if s->>'phase'<>'mismatch' then raise exception 'There is no pending mismatch.'; end if;
-  if (s->>'version')::int<>p_expected_version then raise exception 'The game changed. Refresh and try again.'; end if;
+  if p_expected_version is distinct from (s->>'version')::int then raise exception 'The game changed. Refresh and try again.'; end if;
   if (pl.seat-1)<>(s->>'turn')::int then raise exception 'Only the active player can resolve the mismatch.'; end if;
   if (extract(epoch from clock_timestamp())*1000)::bigint < (s->>'mismatchUntil')::bigint then raise exception 'Wait until both cards have been shown.'; end if;
   s:=jsonb_set(s,'{version}',to_jsonb((s->>'version')::int+1),true);
