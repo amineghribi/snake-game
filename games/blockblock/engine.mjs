@@ -436,9 +436,10 @@ export function placeTile(state, seat, placement, expectedVersion, catalog, now 
 
 export function resign(state, seat, expectedVersion, now = Date.now()) {
   const next = clone(state);
-  assertTurn(next, seat, expectedVersion);
-  debitClock(next, seat, now);
-  if (next.status !== "playing") return next;
+  if (next.status !== "playing") throw new Error("The match is finished.");
+  if (expectedVersion !== next.version) throw new Error("The game changed. Refresh before resigning.");
+  playerFor(next, seat);
+  if (seat === next.activeSeat && !debitClock(next, seat, now)) return next;
   next.status = "finished";
   next.result = "resignation";
   next.winnerSeat = seat === 1 ? 2 : 1;
