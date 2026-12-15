@@ -186,7 +186,7 @@ window.addEventListener('load',async()=>{
  const saved=localStorage.getItem('chk_session');
  if(saved){try{current=JSON.parse(saved);current.gameType=current.gameType||'chkobba';selectedGame=current.gameType;document.querySelector('[data-game="'+selectedGame+'"]').click();await loadRoom()}catch(e){localStorage.removeItem('chk_session');err('Previous room expired. Create or join a room again.')}}
 });
-</script><script src="./rummy.js">
+
 let chessSession=null,chessState=null,chessChannel=null,chessSelected=null,chessBusy=false,chessClockAt=Date.now(),chessWhiteBase=600000,chessBlackBase=600000,chessPendingPromotion=null,chessTimeoutRequested=false;
 const chessGlyph={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
 function chessError(msg){err(msg)}
@@ -336,4 +336,5 @@ $('chessCopy').onclick=async()=>{const url=location.origin+location.pathname+'?c
 setInterval(chessTick,250);
 
 
-</script></body></html>
+
+</script><script src="./rummy.js"></script></body></html>
