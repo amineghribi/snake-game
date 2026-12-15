@@ -33,6 +33,9 @@ jobs:
       - name: Check Blockblock preview syntax
         if: hashFiles('blockblock-preview.mjs') != ''
         run: node --check blockblock-preview.mjs
+      - name: Check integrated Blockblock client syntax
+        if: hashFiles('blockblock.mjs') != ''
+        run: node --check blockblock.mjs
       - name: Run Blockblock rules tests
         if: hashFiles('games/blockblock/engine.test.mjs') != ''
         run: node --test games/blockblock/engine.test.mjs
