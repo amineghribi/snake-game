@@ -46,7 +46,7 @@
     $('khDecline').classList.toggle('hidden',!(seat===2&&turn===2&&ex.status==='first_offered'));
     $('khResign').classList.toggle('hidden',khView.status!=='playing');$('khBack').classList.toggle('hidden',khView.status!=='finished');
     $('khInstructions').textContent=phase==='placement'?tr('place'):tr('move');
-    if(khView.status==='waiting')setLog(tr('waitingFriend'));else if(ex.status==='requested')setLog(tr('exchangeRequested'));else if(ex.status==='first_offered)setLog(tr('exchangeFirst'));else if(ex.status==='confirmed')setLog(tr('exchangeConfirmed'));else setLog(p.last_action||s.last_action||'');
+    if(khView.status==='waiting')setLog(tr('waitingFriend'));else if(ex.status==='requested')setLog(tr('exchangeRequested'));else if(ex.status==='first_offered')setLog(tr('exchangeFirst'));else if(ex.status==='confirmed')setLog(tr('exchangeConfirmed'));else setLog(p.last_action||s.last_action||'');
     $('khLang').textContent=khLanguage==='en'?'العربية':'English';$('kharbgaGame').dir=khLanguage==='ar'?'rtl':'ltr';
   };
   const khCellClick=async(r,c)=>{
