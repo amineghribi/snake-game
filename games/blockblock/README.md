@@ -31,3 +31,6 @@ The official wording also does not unambiguously establish whether a tile crossi
 - `toPublicState(state)` and `toPlayerView(state, seat)`
 
 This milestone is engine-only. It does not alter the existing lobby, Supabase schema, Edge Functions, Vercel configuration, or production deployment.
+
+
+Movement lanes and build slots are separate coordinate layers; the final card catalog must explicitly map each placed piece to the lanes it blocks.
