@@ -60,7 +60,7 @@ test("uses side detours when the straight jump is blocked", () => {
   assert.ok(moves.some(m => m.x===6 && m.y===4 && m.kind==="detour"));
 });
 
-test("a pawn move consumes the action, changes turn, refreshes both hands, and increments version", () => {
+test("a pawn move refreshes only the moving player hand and increments version", () => {
   const state = game();
   const blackHandBefore = structuredClone(state.hands[2]);
   const next = movePawn(state,1,{x:5,y:9},0,100,fixedRng);
