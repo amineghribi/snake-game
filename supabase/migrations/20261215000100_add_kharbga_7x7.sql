@@ -145,8 +145,8 @@ begin
   if public.kharbga_cell(b,p_row,p_col)<>0 then raise exception 'That cell is already occupied.'; end if;
   b:=public.kharbga_set_cell(b,p_row,p_col,pl.seat);
   placed:=g->'placed';
-  if pl.seat=1 then placed:=jsonb_set(placed,'{0}',to_jsonb((placed->>0)::integer+1));
-  else placed:=jsonb_set(placed,'{1}',to_jsonb((placed->>1)::integer+1)); end if;
+  if pl.seat=1 then placed:=jsonb_set(placed,array['0'],to_jsonb((placed->>0)::integer+1));
+  else placed:=jsonb_set(placed,array['1'],to_jsonb((placed->>1)::integer+1)); end if;
   n1:=(placed->>0)::integer; n2:=(placed->>1)::integer; total:=n1+n2;
   next_turn:=3-pl.seat;
   g:=jsonb_set(g,'{board}',b); g:=jsonb_set(g,'{placed}',placed);
