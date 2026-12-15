@@ -1,6 +1,6 @@
-# Chkobba Tunisia
+# Tunisian Games
 
-A lightweight, real-time, two-player Tunisian Chkobba web game.
+A lightweight, real-time multiplayer platform for Chkobba, Rummy, and Double-Six Draw Dominoes.
 
 ## Stack
 - Static HTML/CSS/JS frontend
@@ -13,10 +13,11 @@ A lightweight, real-time, two-player Tunisian Chkobba web game.
 3. Open the public URL, enter a nickname, create a room, and share the six-character code.
 
 ## Current MVP
-- 1v1 rooms with six-character invite codes
-- Turn-based server-side card actions
-- Live table updates through Supabase Realtime
-- Scoring: most cards, most diamonds, most sevens, seven of diamonds, and Scobas
+- Six-character private room codes and token-based player sessions
+- Chkobba (2 players), Rummy (2–4 players), and Domino Draw (2–4 players)
+- Server-validated turn-based actions and private hands
+- Live room updates through Supabase Realtime
+- Domino uses a Double-Six set, individual scoring, and a bilingual English/Arabic interface
 
 The frontend uses only the Supabase publishable key. Never put a service-role key in browser code.
 
