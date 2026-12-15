@@ -30,4 +30,5 @@ The engine is deterministic when supplied with a deterministic random source and
 ## Release gates
 - Node unit tests cover 2–4 players, movement, direction buffering, timing, walls, body collision, simultaneous collision, tail-vacating, food growth, stale versions, and match completion.
 - PostgreSQL 17 integration tests cover 2/3/4-player room lifecycle, private-state isolation, direction commits, stale versions, and server-time tick guards.
-- Next phase: Edge Function runtime checks, lobby/UI integration, browser multiplayer tests, concurrent tick requests, and reconnects.
+- The browser adapter is wired into the lobby and renders the 20×20 arena on a canvas. It supports room-code create/join, keyboard and on-screen steering, Realtime updates, and reconnect through the saved room token.
+- Next phase: Edge Function runtime checks and browser multiplayer tests, including concurrent tick requests, reconnects, mobile controls, and a full 2–4 player match.
