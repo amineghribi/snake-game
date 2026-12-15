@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#092f27"><title>Tunisian Cards — Chkobba & Rummy</title>
+<meta name="theme-color" content="#092f27"><title>Tunisian Games — Chkobba, Rummy & Kharbga</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--felt:#0d493b;--felt2:#08372e;--gold:#e9c878;--cream:#fff8e9;--ink:#18221f;--muted:#b8c9c1}
@@ -43,17 +43,36 @@ button,input{font:inherit}button{cursor:pointer;border:0;border-radius:13px;padd
 .rummy-hand-disabled{opacity:.85}
 @media(max-width:560px){.game-select{grid-template-columns:1fr}.game-choice{min-height:0}.rummy-players,.rummy-scores{grid-template-columns:repeat(2,minmax(0,1fr))}.rummy-hand .playingcard{width:55px;height:80px;padding:5px}.rummy-hand .playingcard .center{font-size:21px}.rummy-group{flex-wrap:wrap}}
 @media(max-width:560px){.wrap{padding:16px 12px 36px}.panel{padding:15px}.hero{margin-top:5vh}.form{grid-template-columns:1fr}.form .wide{grid-column:auto}.playingcard{width:58px;height:84px;padding:5px}.playingcard .suit{font-size:21px}.playingcard .center{font-size:24px}.hand .playingcard{width:68px;height:98px}.table{padding:16px 8px;min-height:175px}.cards{gap:6px}.top{margin-bottom:18px}}
+
+.kharbga-shell{max-width:760px;margin:0 auto}
+.kharbga-board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding:10px;background:linear-gradient(145deg,#bd9560,#78512f);border:5px solid #d5b47d;border-radius:18px;box-shadow:0 16px 38px #0005}
+.kh-cell{aspect-ratio:1;min-width:0;padding:0;border-radius:9px;background:#e4c58c;color:#26372c;border:1px solid #78512f;display:grid;place-items:center;position:relative}
+.kh-cell:disabled{opacity:1;cursor:default}.kh-cell.center{background:#d7b56f;box-shadow:inset 0 0 0 2px #f7e4b4}
+.kh-piece{width:70%;height:70%;border-radius:50%;box-shadow:inset 0 4px 5px #ffffff70,inset 0 -5px 7px #0005,0 3px 5px #0005}
+.kh-piece.attacker{background:radial-gradient(circle at 35% 28%,#f4e6c2,#a6a08c 55%,#595c56)}
+.kh-piece.defender{background:radial-gradient(circle at 35% 28%,#fff1cf,#b33b32 58%,#671b1c)}
+.kh-cell.selected{outline:4px solid #f5d46e;outline-offset:-4px}.kh-cell.target{background:#a9c58b;box-shadow:inset 0 0 0 3px #55794a}
+.kh-meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin:12px 0}
+.kh-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:14px 0}.kh-actions button{font-size:13px;padding:11px 14px}
+.kh-help{color:var(--muted);font-size:13px;text-align:center;line-height:1.5;margin:12px auto}
+.kh-player{border:1px solid #ffffff22;border-radius:13px;padding:10px 13px;min-width:125px;text-align:center;background:#0002}
+.kh-player.active{border-color:var(--gold);color:var(--gold)}.kh-player strong{display:block;font-size:14px}.kh-player small{font-size:11px;color:var(--muted)}
+.kh-log{min-height:24px;text-align:center;color:var(--gold);margin:10px 0;font-size:13px}
+@media(max-width:480px){.kharbga-board{gap:3px;padding:6px;border-width:3px}.kh-cell{border-radius:5px}.kh-player{min-width:110px}}
+
 </style>
 </head>
 <body><main class="wrap">
-<header class="top"><div class="brand">TUNISIAN CARDS<span>CHKOBBA <span style="display:inline;color:var(--gold)">♠</span></span></div><div class="badge">PLAY WITH FRIENDS · ONLINE</div></header>
+<header class="top"><div class="brand">TUNISIAN GAMES<span>CHKOBBA · RUMMY · KHARBGA</span></div><div class="badge">PLAY WITH FRIENDS · ONLINE</div></header>
 <section id="lobby" class="hero panel">
 <div class="badge">🇹🇳 TUNISIAN CARDS · MULTIPLAYER</div><h1>Choose your<br><em>next game.</em></h1>
 <p>Pick a card game, create a private room, and invite your friends with a six-character code.</p>
 <div class="game-select">
 <button type="button" class="game-choice selected" data-game="chkobba"><span class="game-icon">🂡</span><strong>Chkobba</strong><small>The classic Tunisian capture game · 2 players</small></button>
 <button type="button" class="game-choice" data-game="rummy"><span class="game-icon">🃏</span><strong>Rummy · 13 cards</strong><small>Build sets and sequences · 2–4 players</small></button>
+<button type="button" class="game-choice" data-game="kharbga"><span class="game-icon">⚫</span><strong>Kharbga · 7×7</strong><small>Traditional Tunisian strategy · 2 players</small></button>
 </div>
+<div id="khLobbyLang" class="hidden" style="text-align:center;margin:0 auto 12px"><button type="button" class="secondary">العربية</button></div>
 <div id="rummyOptions" class="game-options hidden"><label for="rummyMaxPlayers">Players in your Rummy room</label><select id="rummyMaxPlayers"><option value="2">2 players</option><option value="3">3 players</option><option value="4">4 players</option></select></div>
 <div class="form"><input id="nickname" maxlength="18" placeholder="Your nickname" autocomplete="nickname"><button id="create" class="primary">Create a room</button><input id="roomcode" class="wide" maxlength="6" placeholder="Enter room code" autocapitalize="characters"><button id="join" class="secondary wide">Join a room</button></div>
 <div id="lobbyError" class="error" role="alert"></div><div class="hint" id="lobbyHint">Chkobba supports 2 players. Rummy supports 2–4 players.</div>
@@ -87,7 +106,21 @@ button,input{font:inherit}button{cursor:pointer;border:0;border-radius:13px;padd
 </div>
 <div class="footer"><button id="rummyRematch" class="primary hidden">Back to lobby</button></div>
 </section>
-<div class="tiny">Tunisian Cards · Made for friends · Private rooms with shareable codes.</div>
+
+<section id="kharbgaGame" class="hidden kharbga-shell">
+  <div class="gamehead panel"><div><div class="status" id="khStatus">WAITING FOR PLAYER</div><div class="roomcode" id="khRoomLabel">KHARBGA · ROOM ------</div></div><div style="display:flex;gap:8px"><button id="khCopy" class="secondary">Copy invite</button><button id="khLeave" class="secondary">Leave</button></div></div>
+  <div class="scoreline"><div id="khPlayer1" class="kh-player"><strong>Attacker</strong><small>Seat 1</small></div><div id="khPlayer2" class="kh-player"><strong>Defender</strong><small>Seat 2</small></div></div>
+  <div class="panel">
+    <div class="kh-meta"><span id="khPhase">Placement phase</span><span id="khTurn">Attacker's turn</span><span id="khPieces">24 pieces each</span></div>
+    <div id="khBoard" class="kharbga-board" role="grid" aria-label="Kharbga 7 by 7 board"></div>
+    <div id="khLog" class="kh-log" aria-live="polite">Place your pieces on the board.</div>
+    <div class="kh-actions"><button id="khExchange" class="secondary hidden">Request exchange</button><button id="khConfirm" class="primary hidden">Confirm first offer</button><button id="khDecline" class="secondary hidden">Decline exchange</button><button id="khResign" class="danger">Resign</button></div>
+    <div id="khInstructions" class="kh-help">Players alternate placing 24 pieces each. The central Malha stays empty.</div>
+  </div>
+  <div class="footer"><button id="khRefresh" class="secondary">Refresh game</button><button id="khBack" class="primary hidden">Back to lobby</button></div>
+</section>
+
+<div class="tiny">Tunisian Games · Made for friends · Private rooms with shareable codes.</div>
 </main>
 <script>
 const SUPABASE_URL='https://deyltugpgdppcckxepgy.supabase.co';
@@ -117,4 +150,4 @@ $('refresh').onclick=async()=>{try{await refreshRoom()}catch(e){$('gameLog').tex
 $('rematch').onclick=()=>{localStorage.removeItem('chk_session');showLobby()};
 document.querySelectorAll('.game-choice').forEach(btn=>btn.addEventListener('click',()=>{selectedGame=btn.dataset.game;document.querySelectorAll('.game-choice').forEach(x=>x.classList.toggle('selected',x===btn));$('rummyOptions').classList.toggle('hidden',selectedGame!=='rummy');$('lobbyHint').textContent=selectedGame==='rummy'?'Rummy uses 13 cards per player and supports 2–4 players.':'Chkobba supports 2 players.';}));
 window.addEventListener('load',async()=>{const params=new URLSearchParams(location.search);const q=params.get('room');if(q)$('roomcode').value=q;const game=params.get('game');if(game==='rummy'){selectedGame='rummy';document.querySelector('[data-game="rummy"]').click();}const saved=localStorage.getItem('chk_session');if(saved&&!q){try{current=JSON.parse(saved);current.gameType=current.gameType||'chkobba';selectedGame=current.gameType;document.querySelector('[data-game="'+selectedGame+'"]').click();await loadRoom()}catch(e){localStorage.removeItem('chk_session');err('Previous room expired. Create or join a room again.')}}});
-</script><script src="./rummy.js"></script></body></html>
+</script><script src="./rummy.js"></script><script src="./kharbga.js"></script></body></html>
