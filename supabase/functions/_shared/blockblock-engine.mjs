@@ -78,6 +78,7 @@ function validateNames(names) {
   }
 }
 
+/** @param {{ playerNames: string[], now?: number, timeControlMinutes?: number, rng?: () => number }} options */
 export function createGame({
   playerNames,
   now = Date.now(),
