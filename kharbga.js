@@ -47,7 +47,7 @@
     $('khResign').classList.toggle('hidden',khView.status!=='playing');$('khBack').classList.toggle('hidden',khView.status!=='finished');
     $('khInstructions').textContent=phase==='placement'?tr('place'):tr('move');
     if(khView.status==='waiting')setLog(tr('waitingFriend'));else if(ex.status==='requested')setLog(tr('exchangeRequested'));else if(ex.status==='first_offered')setLog(tr('exchangeFirst'));else if(ex.status==='confirmed')setLog(tr('exchangeConfirmed'));else setLog(p.last_action||s.last_action||'');
-    $('khLang').textContent=khLanguage==='en'?'العربية':'English';$('kharbgaGame').dir=khLanguage==='ar'?'rtl':'ltr';
+    $('khLang').textContent=khLanguage==='en'?'العربية':'English';$('khCopy').textContent=tr('copy');$('khLeave').textContent=tr('leave');$('khRefresh').textContent=tr('refresh');$('khResign').textContent=tr('resign');$('khBack').textContent=tr('back');$('khConfirm').textContent=tr('confirm');$('khDecline').textContent=tr('decline');$('kharbgaGame').dir=khLanguage==='ar'?'rtl':'ltr';
   };
   const khCellClick=async(r,c)=>{
     if(!khView||khBusy||khView.status!=='playing')return;
@@ -71,7 +71,7 @@
   joinRoom=async()=>selectedGame==='kharbga'?khJoin():selectedGame==='rummy'?err(tr('coming')):originalJoinRoom();
   $('create').onclick=createRoom;$('join').onclick=joinRoom;
   document.querySelectorAll('[data-game]').forEach(btn=>{
-    if(btn.dataset.game==='rummy'){btn.disabled=true;btn.title=tr('coming');}
+    if(btn.dataset.game==='rummy'){btn.disabled=true;btn.textContent='🂡 Rummy · UI pending';btn.title=tr('coming');}
     btn.addEventListener('click',()=>{if(btn.disabled)return;selectedGame=btn.dataset.game;document.querySelectorAll('[data-game]').forEach(x=>x.classList.toggle('selected',x===btn));document.querySelector('#lobby .badge').textContent=selectedGame==='kharbga'?'🇹🇳 TRADITIONAL TUNISIAN STRATEGY GAME':'🇹🇳 THE CLASSIC TUNISIAN CARD GAME';document.querySelector('#lobby h1').innerHTML=selectedGame==='kharbga'?'Kharbga.<br><em>Think ahead.</em>':'One table.<br><em>Your friends.</em>';document.querySelector('#lobby p').textContent=selectedGame==='kharbga'?'Play the traditional 7×7 Tunisian strategy game with a friend online.':'Create a private room, share its code, and play Chkobba together in real time. No account required.';});
   });
   const lang=document.createElement('button');lang.id='khLang';lang.className='secondary';lang.type='button';lang.textContent='العربية';$('khRoomLabel').parentElement.parentElement.appendChild(lang);
