@@ -39,6 +39,7 @@
   refreshRoom=async()=>current?.gameType==='memory'?memoryRefresh():originalRefreshRoom();
   showGame=()=>current?.gameType==='memory'?memoryShowGame():originalShowGame();
   showLobby=()=>{if(current?.gameType==='memory'||memoryChannel)memoryShowLobby();else originalShowLobby();};
+  $('create').onclick=createRoom;$('join').onclick=joinRoom;
   $('memoryCopy').onclick=async()=>{const url=location.origin+location.pathname+'?game=memory&room='+current.code;try{await navigator.clipboard.writeText('Join my Memory Cards room '+current.code+' : '+url);$('memoryCopy').textContent='Copied!';}catch(_){prompt('Copy this invite:',url);}};
   const leave=()=>{localStorage.removeItem('chk_session');history.replaceState({},'',location.pathname);memoryShowLobby();};
   $('memoryLeave').onclick=leave;$('memoryBack').onclick=leave;$('memoryRefresh').onclick=()=>memoryRefresh().catch(e=>memoryMessage(e.message,true));
