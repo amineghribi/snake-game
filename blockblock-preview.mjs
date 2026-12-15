@@ -4,7 +4,8 @@ let state;
 let moveMode = true;
 let selectedClock = 3;
 let lastError = "";
-let interval;\nlet renderedVersion = -1;\nlet renderedMode = null;
+let interval;
+let renderedVersion = -1;\nlet renderedMode = null;
 function start() {
   clearInterval(interval);
   selectedClock = Number($("clockSelect").value);
