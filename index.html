@@ -240,7 +240,7 @@ $('refresh').onclick=async()=>{try{await refreshRoom()}catch(e){$('gameLog').tex
 $('rematch').onclick=()=>{localStorage.removeItem('chk_session');showLobby()};
 document.querySelectorAll('.game-choice').forEach(btn=>btn.addEventListener('click',()=>{selectedGame=btn.dataset.game;document.querySelectorAll('.game-choice').forEach(x=>x.classList.toggle('selected',x===btn));$('rummyOptions').classList.toggle('hidden',selectedGame!=='rummy');$('dominoOptions').classList.toggle('hidden',selectedGame!=='domino');$('lobbyHint').textContent=selectedGame==='rummy'?'Rummy uses 13 cards per player and supports 2–4 players.':selectedGame==='domino'?'Domino Draw supports 2–4 individual players.':selectedGame==='kharbga'?'Kharbga is a two-player 7×7 strategy game.':selectedGame==='chess'?'Chess Rapid is standard 1v1 chess with 10 minutes per player.':selectedGame==='blockblock'?'Blockblock is a two-player 11×11 race with 1, 3 or 10 minute clocks.':'Chkobba supports 2 players.';}));
 window.addEventListener('load',async()=>{
- const params=new URLSearchParams(location.search),chessInvite=params.get('chess'),q=params.get('room'),game=params.get('game');
+ const params=new URLSearchParams(location.search),chessInvite=params.get('chess'),q=params.get('room'),game=params.get('game');if(params.get('blockblock')||localStorage.getItem('blockblock_session'))return;
  if(chessInvite){document.querySelector('[data-game="chess"]').click();$('roomcode').value=chessInvite.toUpperCase();return;}
  if(q){$('roomcode').value=q.toUpperCase();if(game==='rummy'||game==='kharbga'||game==='chess'||game==='domino')document.querySelector('[data-game="'+game+'"]').click();return;}
  const savedChess=localStorage.getItem('chess_session');
