@@ -99,6 +99,46 @@ test("eliminates both snakes when they target the same cell", () => {
   assert.deepEqual(next.winnerSeats, []);
 });
 
+test("eliminates a snake that turns into its own body", () => {
+  const state = customState({
+    players: [
+      { seat: 1, name: "A", snake: [{ x: 5, y: 5 }, { x: 5, y: 6 }, { x: 4, y: 6 }, { x: 4, y: 5 }, { x: 3, y: 5 }], direction: "left", pendingDirection: null, alive: true, score: 0 },
+      { seat: 2, name: "B", snake: [{ x: 15, y: 15 }, { x: 15, y: 16 }], direction: "up", pendingDirection: null, alive: true, score: 0 },
+    ],
+    food: { x: 0, y: 0 },
+  });
+  const next = advanceTick(state, { now: 200, expectedVersion: 0, rng: fixedRng });
+  assert.equal(next.players[0].alive, false);
+  assert.deepEqual(next.winnerSeats, [2]);
+});
+
+test("eliminates a snake that enters an opponent body", () => {
+  const state = customState({
+    players: [
+      { seat: 1, name: "A", snake: [{ x: 4, y: 5 }, { x: 3, y: 5 }], direction: "right", pendingDirection: null, alive: true, score: 0 },
+      { seat: 2, name: "B", snake: [{ x: 10, y: 10 }, { x: 5, y: 5 }, { x: 6, y: 5 }], direction: "up", pendingDirection: null, alive: true, score: 0 },
+    ],
+    food: { x: 0, y: 0 },
+  });
+  const next = advanceTick(state, { now: 200, expectedVersion: 0, rng: fixedRng });
+  assert.equal(next.players[0].alive, false);
+  assert.equal(next.players[1].alive, true);
+  assert.deepEqual(next.winnerSeats, [2]);
+});
+
+test("eliminates both snakes when their heads swap cells", () => {
+  const state = customState({
+    players: [
+      { seat: 1, name: "A", snake: [{ x: 4, y: 5 }, { x: 3, y: 5 }], direction: "right", pendingDirection: null, alive: true, score: 0 },
+      { seat: 2, name: "B", snake: [{ x: 5, y: 5 }, { x: 6, y: 5 }], direction: "left", pendingDirection: null, alive: true, score: 0 },
+    ],
+    food: { x: 0, y: 0 },
+  });
+  const next = advanceTick(state, { now: 200, expectedVersion: 0, rng: fixedRng });
+  assert.equal(next.players.every((p) => !p.alive), true);
+  assert.deepEqual(next.winnerSeats, []);
+});
+
 test("permits entering a tail cell on the same tick that tail vacates", () => {
   const state = customState({
     players: [
