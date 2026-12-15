@@ -25,7 +25,8 @@ function bbFormat(ms) {
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }
 function bbClock(seat) {
-  if (!bbState || !bbState.clocks) return 0;
+  if (!bbState) return 0;
+  if (!bbState.clocks) return Number(bbState.timeControlMinutes || 3) * 60_000;
   let remaining = Number(bbState.clocks[seat] || 0);
   if (bbState.status === "playing" && bbState.activeSeat === seat && bbState.clockStartedAt != null) {
     remaining -= Date.now() - Number(bbState.clockStartedAt);
@@ -37,7 +38,11 @@ function bbCanAct() {
 }
 function bbRender() {
   if (!bbState) return;
-  const players = bbState.players || [];
+  const players = (bbState.players || []).map(player => ({
+    ...player,
+    x: Number.isInteger(player.x) ? player.x : 5,
+    y: Number.isInteger(player.y) ? player.y : (player.seat === 1 ? 10 : 0),
+  }));
   const ownSeat = Number(bbState.seat || 1);
   const active = Number(bbState.activeSeat || 1);
   const playing = bbState.status === "playing";
@@ -143,8 +148,8 @@ function bbSubscribe() {
     }, () => bbRefresh().catch(error => bbError(error.message)))
     .subscribe();
 }
-async function bbRefresh() {
-  if (!bbSession || bbBusy) return;
+async function bbRefresh(force = false) {
+  if (!bbSession || (bbBusy && !force)) return;
   const state = await bbCall({ action: "get", code: bbSession.code, token: bbSession.token });
   bbState = state;
   bbLastVersion = -1;
@@ -161,7 +166,7 @@ async function bbMove(destination) {
     bbState = state; bbLastVersion = -1; bbLastMessage = ""; bbRender();
   } catch (error) {
     bbLastMessage = error.message || "Move rejected.";
-    try { await bbRefresh(); } catch (_) { bbError(bbLastMessage); }
+    try { await bbRefresh(true); } catch (_) { bbError(bbLastMessage); }
   } finally {
     bbBusy = false; bbRender();
   }
@@ -177,6 +182,7 @@ async function bbResign() {
     bbState = state; bbLastVersion = -1; bbLastMessage = ""; bbRender();
   } catch (error) {
     bbLastMessage = error.message || "Could not resign.";
+    try { await bbRefresh(true); } catch (_) {}
   } finally { bbBusy = false; bbRender(); }
 }
 async function blockblockCreate() {
