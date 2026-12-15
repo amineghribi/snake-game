@@ -156,11 +156,20 @@ test("a completed build-slot line clears tiles and preserves the remaining hand 
   assert.ok(!next.discard.some(card=>card.id===selected.id),"a placed card is consumed, not recycled by a line clear");
 });
 
-test("resignation awards the match to the opponent", () => {
-  const next = resign(game(),1,0,100);
+test("either player can resign, including while it is the opponent's turn", () => {
+  const next = resign(game(),2,0,100);
   assert.equal(next.status,"finished");
   assert.equal(next.result,"resignation");
+  assert.equal(next.winnerSeat,1);
+});
+
+test("the active player's clock can expire and award the match to the opponent", () => {
+  const state = game();
+  const next = movePawn(state,1,{x:5,y:9},0,180000,fixedRng);
+  assert.equal(next.status,"finished");
+  assert.equal(next.result,"timeout");
   assert.equal(next.winnerSeat,2);
+  assert.equal(next.actionCount,0);
 });
 
 test("a 100th action is a draw even if it reaches the goal on that action", () => {
