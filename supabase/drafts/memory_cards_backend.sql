@@ -72,7 +72,7 @@ begin
   from (select n::text card from generate_series(1,p_pairs) n
         union all select n::text from generate_series(1,p_pairs) n) cards;
   v_state:=jsonb_build_object('game','memory-cards','playerCount',p_max_players,
-    'version',0,'turn',0,'status','playing','phase','first_pick','deck',v_deck,
+    'version',0,'turn',0,'status','waiting','phase','first_pick','deck',v_deck,
     'revealed','[]'::jsonb,'matchedPairs','[]'::jsonb,
     'scores',(select jsonb_agg(0 order by n) from generate_series(1,p_max_players) n),
     'mismatchUntil',null,'nextTurn',null,'winnerSeats','[]'::jsonb,'lastAction',null,
@@ -102,6 +102,7 @@ begin
   insert into public.chk_players(room_id,token,name,seat) values(r.id,v_token,trim(p_name),v_seat);
   select jsonb_agg(jsonb_build_object('name',name,'seat',seat) order by seat) into v_players from public.chk_players where room_id=r.id;
   v_state:=jsonb_set(v_state,'{players}',coalesce(v_players,'[]'::jsonb),true);
+  v_state:=jsonb_set(v_state,'{status}',to_jsonb(case when v_seat=r.max_players then 'playing' else 'waiting' end),true);
   update private.memory_games set state=v_state,updated_at=now() where room_id=r.id;
   update public.chk_rooms set status=case when v_seat=r.max_players then 'playing' else 'waiting' end,
     public_state=private.memory_public_state(v_state) where id=r.id;
