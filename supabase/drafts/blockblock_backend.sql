@@ -180,9 +180,13 @@ begin
   if r.status <> 'playing' or (select count(*) from public.chk_players where room_id=r.id) <> 2 then
     raise exception 'Both players must join before the match starts.';
   end if;
-  if p_state->>'game' <> 'blockblock' or (p_state->>'version')::integer <> 0
+  if p_state->>'game' <> 'blockblock' or p_state->>'status' <> 'playing'
+     or (p_state->>'version')::integer <> 0
      or (p_state->>'activeSeat')::integer <> 1
-     or jsonb_array_length(p_state->'players') <> 2 then
+     or (p_state->>'timeControlMs')::integer <> g.time_control_minutes * 60000
+     or jsonb_array_length(p_state->'players') <> 2
+     or p_public_state->>'status' <> 'playing'
+     or (p_public_state->>'version')::integer <> 0 then
     raise exception 'Invalid initial Blockblock state.';
   end if;
   select jsonb_agg(jsonb_build_object('seat',seat,'name',name) order by seat)
@@ -246,6 +250,10 @@ begin
     raise exception 'Private card data must never be written to the public room state.';
   end if;
   v_status := p_state->>'status';
+  if p_public_state->>'status' <> v_status
+     or (p_public_state->>'version')::integer <> p_expected_version + 1 then
+    raise exception 'Public snapshot does not match the committed game state.';
+  end if;
   if v_status not in ('playing','finished') then
     raise exception 'Invalid game status.';
   end if;
