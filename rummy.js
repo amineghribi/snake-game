@@ -12,7 +12,7 @@ function rummyCardNode(card){
   const isDiscard=card.id===rummySelectedDiscard;
   el.className='playingcard rummy-card '+(['hearts','diamonds'].includes(card.suit)?'red':'')+
     (grouped?' grouped':'')+(picked?' group-picked':'')+(isDiscard?' discard-picked':'');
-  el.disabled=view?.status!=='playing'||Number(view.public?.turn)!==Number(view.seat)||view.public?.phase!=='discard';
+  el.disabled=busy||view?.status!=='playing'||Number(view.public?.turn)!==Number(view.seat)||view.public?.phase!=='discard';
   const suit={clubs:'♣',diamonds:'♦',hearts:'♥',spades:'♠'};
   const rank=card.joker?'★':card.rank;
   const center=card.joker?'🃏':(suit[card.suit]||'★');
@@ -67,6 +67,7 @@ function rummyRender(){
   const players=p.players||[];
   $('rummyRoomLabel').textContent='ROOM '+view.code;
   $('rummyStatus').textContent=view.status==='waiting'?'WAITING FOR PLAYERS':view.status==='finished'?'GAME FINISHED':'RUMMY · 13 CARDS';
+  $('rummyWild').textContent=p.wild_rank?'Wild joker rank: '+p.wild_rank:'';
   $('rummyTurn').textContent=view.status==='waiting'
     ? 'Waiting for '+Math.max(0,(view.max_players||p.max_players||2)-players.length)+' more player(s)'
     : view.status==='finished'?'Winner: '+(p.winner||'—')
@@ -95,12 +96,12 @@ function rummyRender(){
   const active=view.status==='playing'&&Number(p.turn)===Number(view.seat);
   const canDraw=active&&p.phase==='draw';
   const canDiscard=active&&p.phase==='discard';
-  $('rummyDrawStock').disabled=!canDraw;
-  $('rummyDrawDiscard').disabled=!canDraw||!discard;
+  $('rummyDrawStock').disabled=busy||!canDraw;
+  $('rummyDrawDiscard').disabled=busy||!canDraw||!discard;
   $('rummyDrawStock').textContent='Draw stock · '+(p.stock_count??view.deck_count??0);
   $('rummyDrawDiscard').textContent='Take discard';
-  $('rummyDiscardBtn').disabled=!canDiscard||!rummySelectedDiscard;
-  $('rummyDeclareBtn').disabled=!canDiscard||!rummyGroupCoverage();
+  $('rummyDiscardBtn').disabled=busy||!canDiscard||!rummySelectedDiscard;
+  $('rummyDeclareBtn').disabled=busy||!canDiscard||!rummyGroupCoverage();
   $('rummyModeDiscard').classList.toggle('active',!rummyGroupMode);
   $('rummyModeGroups').classList.toggle('active',rummyGroupMode);
   $('rummyGroupTools').classList.toggle('hidden',!rummyGroupMode);
