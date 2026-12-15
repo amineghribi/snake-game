@@ -332,10 +332,10 @@ revoke all on function public.kharbga_place_piece(text,text,integer,integer) fro
 revoke all on function public.kharbga_move_piece(text,text,integer,integer,integer,integer) from public, anon, authenticated;
 revoke all on function public.kharbga_exchange(text,text,text,integer,integer) from public, anon, authenticated;
 revoke all on function public.kharbga_resign(text,text) from public, anon, authenticated;
-grant execute on function public.kharbga_create_room(text) to anon, authenticated;
-grant execute on function public.kharbga_join_room(text,text) to anon, authenticated;
-grant execute on function public.kharbga_get_room(text,text) to anon, authenticated;
-grant execute on function public.kharbga_place_piece(text,text,integer,integer) to anon, authenticated;
-grant execute on function public.kharbga_move_piece(text,text,integer,integer,integer,integer) to anon, authenticated;
-grant execute on function public.kharbga_exchange(text,text,text,integer,integer) to anon, authenticated;
-grant execute on function public.kharbga_resign(text,text) to anon, authenticated;
+grant execute on function public.kharbga_create_room(text) to anon;
+grant execute on function public.kharbga_join_room(text,text) to anon;
+grant execute on function public.kharbga_get_room(text,text) to anon;
+grant execute on function public.kharbga_place_piece(text,text,integer,integer) to anon;
+grant execute on function public.kharbga_move_piece(text,text,integer,integer,integer,integer) to anon;
+grant execute on function public.kharbga_exchange(text,text,text,integer,integer) to anon;
+grant execute on function public.kharbga_resign(text,text) to anon;
