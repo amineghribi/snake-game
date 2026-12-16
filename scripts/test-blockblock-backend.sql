@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 
 -- Preserve every existing game type while adding Blockblock.
 do $$
@@ -35,8 +35,8 @@ end $$;
 
 set role service_role;
 
-select public.blockblock_create_room('Alice', repeat('a',64), 3) as created \\gset
-select (:'created'::jsonb ->> 'code') as room_code \\gset
+select public.blockblock_create_room('Alice', repeat('a',64), 3) as created \gset
+select (:'created'::jsonb ->> 'code') as room_code \gset
 select set_config('test.blockblock_code', :'room_code', false);
 select public.blockblock_join_room(:'room_code', 'Bob', repeat('b',64));
 
@@ -73,6 +73,17 @@ select public.blockblock_start_game(
     )
   )
 );
+
+-- Public Realtime state must never contain private card data or session tokens.
+do $
+declare v_public jsonb;
+begin
+  select public_state into v_public from public.chk_rooms
+  where code=current_setting('test.blockblock_code');
+  if v_public ?| array['hands','decks','discards','hand','deck','discard','token'] then
+    raise exception 'Private data leaked into public room state';
+  end if;
+end $;
 
 -- Both valid tokens can retrieve their own seat metadata; a wrong token cannot.
 select public.blockblock_get_state(current_setting('test.blockblock_code'),repeat('a',64));
