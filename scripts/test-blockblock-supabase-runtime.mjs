@@ -97,10 +97,9 @@ const channel = client
   .on(
     "postgres_changes",
     {
-      event: "UPDATE",
+      event: "*",
       schema: "public",
       table: "chk_rooms",
-      filter: `id=eq.${room.id}`,
     },
     (payload) => resolveChange(payload),
   )
@@ -139,6 +138,7 @@ const realtimeEvent = await Promise.race([
   changePromise,
   sleep(20000).then(() => { throw new Error("No Realtime UPDATE event arrived"); }),
 ]);
+assert.equal(realtimeEvent.new.id, room.id);
 assert.equal(realtimeEvent.new.game_type, "blockblock");
 assert.equal(realtimeEvent.new.public_state.status, "playing");
 assert.equal(realtimeEvent.new.public_state.version, 1);
