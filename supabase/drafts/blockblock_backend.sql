@@ -1,6 +1,5 @@
--- Blockblock backend draft.
--- DO NOT APPLY to production until repository migrations are reconciled with the
--- live Supabase ledger (currently 24 remote entries vs fewer committed files).
+-- Blockblock backend migration.
+-- Adds the Blockblock 1v1 mode after the 24 production-ledger migrations.
 -- The Edge Function is the only caller; all RPCs below are service_role-only.
 
 alter table public.chk_rooms
