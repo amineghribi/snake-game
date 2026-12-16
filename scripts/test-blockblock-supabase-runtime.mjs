@@ -97,7 +97,7 @@ const channel = client
   .on(
     "postgres_changes",
     {
-      event: "*",
+      event: "UPDATE",
       schema: "public",
       table: "chk_rooms",
     },
@@ -114,6 +114,7 @@ await Promise.race([
   subscriptionPromise,
   sleep(20000).then(() => { throw new Error("Realtime subscription timed out"); }),
 ]);
+await sleep(1000);
 
 const moved = await call({
   action: "move",
