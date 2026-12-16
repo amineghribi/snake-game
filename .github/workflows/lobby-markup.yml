@@ -156,6 +156,14 @@ jobs:
           eval "$(npx --yes supabase@3.4.0 status -o env)"
           export API_URL ANON_KEY
           node scripts/test-blockblock-supabase-runtime.mjs
+      - name: Collect Realtime diagnostics on failure
+        if: failure()
+        run: |
+          realtime_container="$(docker ps -a --format '{{.Names}}' | grep '^supabase_realtime_' | head -n 1)"
+          if [[ -n "$realtime_container" ]]; then
+            docker inspect "$realtime_container" --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E 'PUBLICATIONS|DB_HOST|DB_PORT|DB_USER|DB_AFTER_CONNECT_QUERY' || true
+            docker logs --tail 200 "$realtime_container" || true
+          fi
       - name: Stop isolated local Supabase stack
         if: always()
         continue-on-error: true
