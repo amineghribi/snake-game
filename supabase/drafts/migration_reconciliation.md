@@ -248,3 +248,18 @@ After the exact 24-version replay passed, the feature branch was normalized so t
 - Updated `scripts/replay-live-migrations.sh` to replay the now-canonical 24 migration files directly, in production ledger order.
 
 The intended final canonical migration directory count is now 24, matching the 24 live ledger versions. The next CI run is required to verify this normalized canonical directory still replays successfully. This is a feature-branch source-history correction only; the production database and migration ledger remain untouched.
+
+
+## Blockblock incremental migration generated and validated — 2026-12-16
+
+Used Supabase CLI `3.4.0` and `supabase migration new blockblock_backend` to generate the timestamped migration path:
+
+`supabase/migrations/20261216101907_blockblock_backend.sql`
+
+The tested SQL from `supabase/drafts/blockblock_backend.sql` was copied into that CLI-generated migration file. The CI workflow now replays the 24 canonical historical migrations, applies this exact committed 25th migration, and runs the Blockblock backend lifecycle/security assertions.
+
+**Validation passed:** GitHub Actions run [49773574773](https://github.com/amineghribi/snake-game/actions/runs/49773574773) completed successfully on commit `d7c7064`. All four jobs passed, including the canonical full-history replay followed by the committed Blockblock migration and the Blockblock backend tests.
+
+**Production verification:** a fresh read-only `list_migrations` call still returns exactly the original 24 production versions. The new Blockblock migration is only in the GitHub feature branch; no production migration, schema, Edge Function, or deployment has been changed.
+
+The SQL migration is now prepared and PostgreSQL-tested. It is not yet deployed. The remaining runtime gap is a Supabase-compatible Edge Function/RPC + actual Realtime delivery test; the disposable PostgreSQL instance only verified publication membership and emitted a warning that `wal_level` was below `logical`.
