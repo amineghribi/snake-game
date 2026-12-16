@@ -39,6 +39,11 @@ function bbClock(seat) {
 function bbCanAct() {
   return !!bbState && bbState.status === "playing" && bbState.activeSeat === bbState.seat && !bbBusy;
 }
+// The server intentionally returns only this player's private hand as `hand`,
+// while the shared rules engine expects the active hand under `hands[seat]`.
+function bbRulesState(seat = Number(bbState?.seat || 1)) {
+  return { ...bbState, hands: { [seat]: bbState?.hand || [] } };
+}
 function bbRender() {
   if (!bbState) return;
   const players = (bbState.players || []).map(player => ({
@@ -83,7 +88,7 @@ function bbRender() {
     const legal = new Set(moves.map(m => m.x + "," + m.y));
     const selectedCard = (bbState.hand || []).find(card => card.id === bbSelectedCardId);
     const placements = bbCanAct() && bbPlacementMode && selectedCard
-      ? legalTilePlacements(bbState, ownSeat, CARD_CATALOG).filter(p => p.cardId === selectedCard.id && p.rotation === bbSelectedRotation)
+      ? legalTilePlacements(bbRulesState(ownSeat), ownSeat, CARD_CATALOG).filter(p => p.cardId === selectedCard.id && p.rotation === bbSelectedRotation)
       : [];
     const legalOrigins = new Set(placements.map(p => p.x + "," + p.y));
     const pawnAt = new Map(players.map(p => [p.x + "," + p.y, p]));
@@ -184,7 +189,7 @@ async function bbRefresh(force = false) {
 }
 async function bbPlace(origin) {
   if (!bbCanAct() || !bbPlacementMode || !bbSelectedCardId) return;
-  const placement = legalTilePlacements(bbState, bbState.seat, CARD_CATALOG)
+  const placement = legalTilePlacements(bbRulesState(bbState.seat), bbState.seat, CARD_CATALOG)
     .find(p => p.cardId === bbSelectedCardId && p.rotation === bbSelectedRotation && p.x === origin.x && p.y === origin.y);
   if (!placement) return;
   bbBusy = true;
