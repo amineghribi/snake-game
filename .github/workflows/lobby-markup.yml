@@ -133,9 +133,29 @@ jobs:
         with:
           persist-credentials: false
       - name: Start isolated local Supabase stack
-        env:
-          PUBLICATIONS: '["supabase_realtime"]'
         run: npx --yes supabase@3.4.0 start --exclude studio,storage-api,imgproxy,mailpit,logflare,vector,supavisor,postgres-meta
+      - name: Configure local Realtime Postgres Changes publication
+        run: |
+          realtime_container="$(docker ps --format '{{.Names}}' | grep '^supabase_realtime_' | head -n 1)"
+          project="$(docker inspect "$realtime_container" --format '{{ index .Config.Labels "com.docker.compose.project" }}')"
+          service="$(docker inspect "$realtime_container" --format '{{ index .Config.Labels "com.docker.compose.service" }}')"
+          config_files="$(docker inspect "$realtime_container" --format '{{ index .Config.Labels "com.docker.compose.project.config_files" }}')"
+          test -n "$project"
+          test -n "$service"
+          test -n "$config_files"
+          IFS=',' read -r -a compose_files <<< "$config_files"
+          compose_args=()
+          for compose_file in "${compose_files[@]}"; do
+            compose_args+=(-f "$compose_file")
+          done
+          cat > /tmp/realtime-publications.override.yml <<'YAML'
+          services:
+            realtime:
+              environment:
+                PUBLICATIONS: '["supabase_realtime"]'
+          YAML
+          docker compose -p "$project" "${compose_args[@]}" -f /tmp/realtime-publications.override.yml up -d --force-recreate "$service"
+          docker inspect "$realtime_container" --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -F 'PUBLICATIONS=["supabase_realtime"]'
       - name: Apply all canonical migrations to local Supabase
         run: npx --yes supabase@3.4.0 db reset
       - name: Verify logical replication and reload Realtime after migrations
