@@ -21,3 +21,6 @@
 .bb-card{border:2px solid transparent;cursor:pointer;font:inherit}
 .bb-card.selected{border-color:#d49c32;box-shadow:0 0 0 2px #d49c3244}
 .bb-square.tile-legal{background:#b8d6b8;outline-color:#d49c32}
+
+#blockblockBack{border-color:#d6b36a}
+#blockblockCancel:disabled{opacity:.45}
