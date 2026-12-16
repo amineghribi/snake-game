@@ -17,3 +17,7 @@
 .blockblock-notice{min-height:24px;text-align:center;color:var(--gold);font-weight:750;margin:10px 0}
 .blockblock-footnote{color:var(--muted);font-size:12px;line-height:1.5;text-align:center;margin:8px auto;max-width:620px}
 @media(max-width:560px){.blockblock-boardwrap{padding:5px;margin:10px -3px}.blockblock-players{gap:6px}.blockblock-player{padding:8px}.blockblock-clock{font-size:18px}.blockblock-board{gap:2px}.bb-square.legal{outline-width:2px}}
+
+.bb-card{border:2px solid transparent;cursor:pointer;font:inherit}
+.bb-card.selected{border-color:#d49c32;box-shadow:0 0 0 2px #d49c3244}
+.bb-square.tile-legal{background:#b8d6b8;outline-color:#d49c32}
