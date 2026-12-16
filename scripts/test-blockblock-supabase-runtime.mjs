@@ -127,6 +127,14 @@ assert.equal(moved.status, 200, JSON.stringify(moved.body));
 assert.equal(moved.body.status, "playing");
 assert.equal(moved.body.version, 1);
 
+const { data: updatedRoom, error: updatedRoomError } = await client
+  .from("chk_rooms")
+  .select("public_state")
+  .eq("id", room.id)
+  .single();
+assert.equal(updatedRoomError, null, updatedRoomError?.message);
+assert.equal(updatedRoom.public_state.version, 1);
+
 const realtimeEvent = await Promise.race([
   changePromise,
   sleep(20000).then(() => { throw new Error("No Realtime UPDATE event arrived"); }),
