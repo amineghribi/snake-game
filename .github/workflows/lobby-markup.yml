@@ -150,7 +150,7 @@ jobs:
           docker restart "$realtime_container"
           sleep 5
       - name: Install Supabase JS client for Realtime test
-        run: npm install --no-save @supabase/supabase-js@2.89.0
+        run: npm install --no-save @supabase/supabase-js@2.120.1
       - name: Test Blockblock Edge Function and actual Realtime delivery
         run: |
           eval "$(npx --yes supabase@3.4.0 status -o env)"
