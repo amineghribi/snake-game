@@ -6,8 +6,8 @@ set -euo pipefail
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/live-migration-replay-fixture.sql
 
 # This is the exact 24-version order observed in the production Supabase ledger.
-# Four files use the byte-for-byte SQL archived from schema_migrations because
-# their same-version canonical repository files have since drifted.
+# The four same-version repository files have been restored from the exact SQL
+# archived from schema_migrations; the canonical migration paths are now exact.
 migrations=(
   "supabase/migrations/20261215135150_create_chkobba_multiplayer_game.sql"
   "supabase/migrations/20261215135427_fix_chkobba_full_40_card_deck.sql"
@@ -22,12 +22,12 @@ migrations=(
   "supabase/migrations/20261215144841_fix_rummy_set_validation.sql"
   "supabase/migrations/20261215144855_allow_four_player_rooms.sql"
   "supabase/migrations/20261215145015_add_rummy_wild_joker_and_lock_helpers.sql"
-  "supabase/drafts/live_migration_ledger/20261215145224_add_chess_rapid_multiplayer_game.sql"
+  "supabase/migrations/20261215145224_add_chess_rapid_multiplayer_game.sql"
   "supabase/migrations/20261215145349_prevent_cross_game_room_joins.sql"
-  "supabase/drafts/live_migration_ledger/20261215145411_allow_chess_game_type.sql"
-  "supabase/drafts/live_migration_ledger/20261215145602_preserve_existing_game_types_and_enable_chess.sql"
+  "supabase/migrations/20261215145411_allow_chess_game_type.sql"
+  "supabase/migrations/20261215145602_preserve_existing_game_types_and_enable_chess.sql"
   "supabase/migrations/20261215145701_add_domino_draw_multiplayer_game.sql"
-  "supabase/drafts/live_migration_ledger/20261215145801_restrict_chess_draw_actions.sql"
+  "supabase/migrations/20261215145801_restrict_chess_draw_actions.sql"
   "supabase/migrations/20261215145804_fix_domino_jsonb_state_updates.sql"
   "supabase/migrations/20261215150030_add_kharbga_7x7_multiplayer_game.sql"
   "supabase/migrations/20261215150054_restrict_kharbga_rpc_to_anon.sql"
