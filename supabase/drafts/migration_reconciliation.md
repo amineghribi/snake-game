@@ -197,3 +197,43 @@ The migration directory currently contains 29 SQL files: the 24 live-version fil
 Those five files must be mapped to their provenance and effects before a clean migration replay. In addition, the four same-version mismatches must be semantically reconciled. The repository now has much more complete historical evidence, but it is **not yet safe to replay or push as-is**.
 
 A Supabase development branch is the intended place to test the reconciled sequence. The project currently has no development branches. Supabase quoted the branch compute cost as **$0.01344 per hour**; obtain explicit user approval before creating it. Production migrations and Edge Function deployment remain on hold until replay and backend tests pass.
+
+
+## Replay mapping completed — 2026-12-16
+
+The repository files have now been compared against the 24 versions returned by the live Supabase migration ledger. The safe replay manifest is implemented in `scripts/replay-live-migrations.sh`: it replays the exact 24 SQL statements in ledger order and deliberately selects the archived live-ledger copy for each of the four same-version mismatches.
+
+### Four same-version mismatches
+
+| Version | Canonical repository file vs live-ledger archive | Reconciliation |
+|---|---|---|
+| `20261215145224` | 17,403 vs 16,826 bytes; six Chess RPCs in both, but not the same SQL text | Replay archived live-ledger copy only. Do not substitute canonical file. |
+| `20261215145411` | Canonical constraint includes Domino and Kharbga; live ledger statement includes only Chkobba, Rummy and Chess | Material schema-history difference. Replay archived copy only. |
+| `20261215145602` | Canonical constraint includes Domino; live ledger statement includes Kharbga but not Domino | Material schema-history difference. Replay archived copy only. |
+| `20261215145801` | 3,354 vs 3,334 bytes; same Chess action function signature, but SQL text differs | Replay archived live-ledger copy only. |
+
+The two canonical files for versions `20261215145411` and `20261215145602` currently have the same Git blob SHA, even though the corresponding production ledger statements differ. This is a concrete repository-history defect; neither canonical file is a faithful substitute for its production version.
+
+### Five additional repository migrations
+
+These are not extra production ledger versions and must not be replayed as separate migrations:
+
+| Repository-only version | Comparison with live history | Safe treatment |
+|---|---|---|
+| `20261215000100_add_kharbga_7x7.sql` | Consolidated/rebased Kharbga variant. It already contains exchange-turn guard logic that appears in the later live `20261215150146` fix; its function body differs from the initial live `20261215150030` migration. | Exclude from exact replay. Use the three live Kharbga versions in ledger order. |
+| `20261215000200_restrict_kharbga_rpc_to_anon.sql` | Whitespace-normalized SQL matches live `20261215150054`. | Duplicate of a live migration effect; exclude. |
+| `20261215000300_fix_kharbga_exchange_turn_guards.sql` | Whitespace-normalized SQL matches live `20261215150146`. | Duplicate of a live migration effect; exclude. |
+| `20261215160000_add_domino_draw_multiplayer_game.sql` | Not the live `20261215145701` statement: the repository variant already includes Kharbga in the room constraint and uses anon-only grants, while the initial live Domino migration used a four-game constraint and granted anon plus authenticated. The repository file is larger and is not a byte-identical copy. | Exclude. Replay the live Domino create migration, its JSONB fix, and the later live constraint/grant migration. |
+| `20261215160100_preserve_all_game_types_after_domino.sql` | Same final intent as live `20261215150254`: preserve the five shipped game types and revoke authenticated execution from Domino room-token RPCs. It is not an additional production ledger version. | Exclude; the live version is replayed at its recorded position. |
+
+### Disposable full-history replay gate
+
+Added three CI-only files:
+
+- `scripts/live-migration-replay-fixture.sql` creates only the roles and Realtime publication needed by the historical migrations in a fresh disposable PostgreSQL database.
+- `scripts/replay-live-migrations.sh` applies the exact 24 statements in production-ledger order, selecting the archived SQL for the four mismatches.
+- `scripts/test-live-migration-replay.sql` checks the final five-game constraint, expected game-state tables and RLS, Realtime publication membership, and the final Chess/Domino/Kharbga RPC grants.
+
+The GitHub Actions workflow now has a separate PostgreSQL 17 job that runs this replay, then applies the Blockblock SQL draft and runs the existing Blockblock backend lifecycle/security tests against the resulting historical schema.
+
+**Status:** replay harness committed to the feature branch; CI execution is pending. This is still a disposable PostgreSQL test, not a hosted Supabase Edge Function/Realtime test. No production schema, migration ledger, Edge Function, or website was changed.
