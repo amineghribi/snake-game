@@ -22,9 +22,13 @@ test("creates a two-player 11x11 race with the correct goals and a ten-card deck
   assert.deepEqual(state.players.map(p => [p.color,p.x,p.y,p.goalRow]), [
     ["white",5,10,0], ["black",5,0,10],
   ]);
-  assert.equal(state.deck.length + state.hands[1].length + state.hands[2].length, 10);
-  assert.equal(state.hands[1].length, 3);
-  assert.equal(state.hands[2].length, 3);
+  for (const seat of [1, 2]) {
+    assert.equal(state.decks[seat].length + state.hands[seat].length + state.discards[seat].length, 10);
+    assert.equal(state.decks[seat].length, 7);
+    assert.equal(state.hands[seat].length, 3);
+    assert.equal(state.discards[seat].length, 0);
+  }
+  assert.notEqual(state.hands[1][0].id, state.hands[2][0].id, "card IDs are unique across players");
   assert.deepEqual(Object.fromEntries(Object.entries(CARD_COUNTS)), { I:2,T:2,L:2,J:2,P:1,K:1 });
 });
 
@@ -71,6 +75,10 @@ test("a pawn move refreshes only the moving player hand and increments version",
   assert.equal(next.version,1);
   assert.equal(next.hands[1].length,3);
   assert.equal(next.hands[2].length,3);
+  assert.equal(next.decks[1].length,4,"only White's deck supplies the refreshed hand");
+  assert.equal(next.decks[2].length,7,"Black's independent deck is untouched");
+  assert.equal(next.discards[1].length,0);
+  assert.equal(next.discards[2].length,0);
   assert.equal(state.players[0].y,10);
 });
 
