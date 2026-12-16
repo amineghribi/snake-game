@@ -133,6 +133,8 @@ jobs:
         with:
           persist-credentials: false
       - name: Start isolated local Supabase stack
+        env:
+          PUBLICATIONS: '["supabase_realtime"]'
         run: npx --yes supabase@3.4.0 start --exclude studio,storage-api,imgproxy,mailpit,logflare,vector,supavisor,postgres-meta
       - name: Apply all canonical migrations to local Supabase
         run: npx --yes supabase@3.4.0 db reset
@@ -144,9 +146,12 @@ jobs:
           test -n "$realtime_container"
           wal_level="$(docker exec "$db_container" psql -U postgres -d postgres -Atqc 'show wal_level')"
           published="$(docker exec "$db_container" psql -U postgres -d postgres -Atqc "select count(*) from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='chk_rooms'")"
+          realtime_env="$(docker inspect "$realtime_container" --format '{{range .Config.Env}}{{println .}}{{end}}')"
+          echo "$realtime_env" | grep '^PUBLICATIONS='
           echo "Local PostgreSQL wal_level=$wal_level; chk_rooms publication count=$published"
           test "$wal_level" = "logical"
           test "$published" = "1"
+          echo "$realtime_env" | grep -F 'PUBLICATIONS=["supabase_realtime"]'
           docker restart "$realtime_container"
           sleep 5
       - name: Install Supabase JS client for Realtime test
