@@ -53,13 +53,15 @@ function shuffle(items, rng) {
 
 function drawCards(state, seat, count, rng) {
   const hand = state.hands[seat];
+  const deck = state.decks[seat];
+  const discard = state.discards[seat];
   for (let i = 0; i < count; i += 1) {
-    if (state.deck.length === 0 && state.discard.length > 0) {
-      state.deck = shuffle(state.discard, rng);
-      state.discard = [];
+    if (deck.length === 0 && discard.length > 0) {
+      state.decks[seat] = shuffle(discard, rng);
+      state.discards[seat] = [];
     }
-    if (state.deck.length === 0) break;
-    hand.push(state.deck.pop());
+    if (state.decks[seat].length === 0) break;
+    hand.push(state.decks[seat].pop());
   }
 }
 
@@ -104,8 +106,9 @@ export function createGame({
       { seat: 2, name: playerNames[1].trim(), color: "black", x: 5, y: 0, goalRow: 10 },
     ],
     tiles: [],
-    deck: shuffle(createDeck(), rng),
-    discard: [],
+    // Each player owns an independent ten-card deck and discard pile.
+    decks: { 1: shuffle(createDeck(), rng), 2: shuffle(createDeck(), rng) },
+    discards: { 1: [], 2: [] },
     hands: { 1: [], 2: [] },
     timeControlMs: timeControlMinutes * 60_000,
     clocks: { 1: timeControlMinutes * 60_000, 2: timeControlMinutes * 60_000 },
@@ -280,7 +283,7 @@ export function movePawn(state, seat, destination, expectedVersion, now = Date.n
   const player = playerFor(next, seat);
   player.x = move.x;
   player.y = move.y;
-  next.discard.push(...next.hands[seat]);
+  next.discards[seat].push(...next.hands[seat]);
   next.hands[seat] = [];
   drawCards(next, seat, HAND_SIZE, rng);
   next.lastAction = `${player.name} moved (${move.kind}).`;
@@ -428,7 +431,7 @@ export function placeTile(state, seat, placement, expectedVersion, catalog, now 
     next.bonusActions += 1;
     next.lastAction = `${playerFor(next, seat).name} cleared a line and earned a bonus action.`;
   } else {
-    next.discard.push(...next.hands[seat]);
+    next.discards[seat].push(...next.hands[seat]);
     next.hands[seat] = [];
     drawCards(next, seat, HAND_SIZE, rng);
     next.lastAction = `${playerFor(next, seat).name} placed a ${card.type} tile.`;
