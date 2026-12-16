@@ -23,6 +23,40 @@ export const CARD_ROTATIONS = Object.freeze({
   I: 2, T: 4, L: 4, J: 4, P: 1, K: 2,
 });
 
+// Provisional, editable footprints chosen to make the full rules playable.
+// Coordinates are build-slot squares; occupied squares also block pawn travel.
+export const CARD_CATALOG = Object.freeze({
+  I: Object.freeze([
+    [[0,0],[1,0],[2,0],[3,0]],
+    [[0,0],[0,1],[0,2],[0,3]],
+  ]),
+  T: Object.freeze([
+    [[0,0],[1,0],[2,0],[1,1]],
+    [[0,0],[0,1],[0,2],[1,1]],
+    [[1,0],[0,1],[1,1],[2,1]],
+    [[1,0],[0,1],[1,1],[1,2]],
+  ]),
+  L: Object.freeze([
+    [[0,0],[0,1],[0,2],[1,2]],
+    [[0,0],[1,0],[2,0],[0,1]],
+    [[0,0],[1,0],[1,1],[1,2]],
+    [[2,0],[0,1],[1,1],[2,1]],
+  ]),
+  J: Object.freeze([
+    [[1,0],[1,1],[1,2],[0,2]],
+    [[0,0],[0,1],[1,1],[2,1]],
+    [[0,0],[1,0],[0,1],[0,2]],
+    [[0,0],[1,0],[2,0],[2,1]],
+  ]),
+  P: Object.freeze([
+    [[1,0],[0,1],[1,1],[2,1],[1,2]],
+  ]),
+  K: Object.freeze([
+    [[0,0],[1,0],[2,0],[0,1],[1,1],[2,1]],
+    [[0,0],[0,1],[1,0],[1,1],[2,0],[2,1]],
+  ]),
+});
+
 const DIRECTIONS = Object.freeze([
   { x: 0, y: -1, name: "up" },
   { x: 1, y: 0, name: "right" },
@@ -154,7 +188,11 @@ function canTraverse(state, from, to, tiles = state.tiles) {
   if (!inside(to.x, to.y)) return false;
   const dx = Math.abs(from.x - to.x), dy = Math.abs(from.y - to.y);
   if (dx + dy !== 1) return false;
-  return !blockedEdges(tiles).has(edgeKey(from, to));
+  if (blockedEdges(tiles).has(edgeKey(from, to))) return false;
+  // The provisional board model uses one square grid for build slots and
+  // movement lanes: occupied tile squares cannot be entered or crossed.
+  const occupied = occupiedCells({ tiles });
+  return !occupied.has(key(to.x, to.y));
 }
 
 function isOpenSquare(x, y) {
