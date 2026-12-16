@@ -95,6 +95,7 @@ const channel = client
       schema: "public",
       table: "chk_rooms",
     },
+    () => {},
   )
   .subscribe((status) => {
     if (status === "SUBSCRIBED") resolveSubscription();
