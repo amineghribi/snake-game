@@ -143,18 +143,28 @@ jobs:
           test -n "$project"
           test -n "$service"
           test -n "$config_files"
+          echo "Compose project=$project service=$service files=$config_files"
           IFS=',' read -r -a compose_files <<< "$config_files"
           compose_args=()
           for compose_file in "${compose_files[@]}"; do
             compose_args+=(-f "$compose_file")
           done
+          env_file="$(dirname "${compose_files[0]}")/.env"
+          env_args=()
+          if [[ -f "$env_file" ]]; then
+            echo "Using Compose environment file $env_file"
+            env_args+=(--env-file "$env_file")
+          else
+            echo "No generated Compose .env file at $env_file"
+          fi
           cat > /tmp/realtime-publications.override.yml <<'YAML'
           services:
             realtime:
               environment:
                 PUBLICATIONS: '["supabase_realtime"]'
           YAML
-          docker compose -p "$project" "${compose_args[@]}" -f /tmp/realtime-publications.override.yml up -d --force-recreate "$service"
+          docker compose "${env_args[@]}" -p "$project" "${compose_args[@]}" -f /tmp/realtime-publications.override.yml config | grep -A 2 -B 2 'PUBLICATIONS'
+          docker compose "${env_args[@]}" -p "$project" "${compose_args[@]}" -f /tmp/realtime-publications.override.yml up -d --force-recreate "$service"
           docker inspect "$realtime_container" --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -F 'PUBLICATIONS=["supabase_realtime"]'
       - name: Apply all canonical migrations to local Supabase
         run: npx --yes supabase@3.4.0 db reset
