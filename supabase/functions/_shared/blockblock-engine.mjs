@@ -65,9 +65,9 @@ function drawCards(state, seat, count, rng) {
   }
 }
 
-function createDeck() {
+function createDeck(seat) {
   return Object.entries(CARD_COUNTS).flatMap(([type, count]) =>
-    Array.from({ length: count }, (_, index) => ({ id: `${type}-${index + 1}`, type })),
+    Array.from({ length: count }, (_, index) => ({ id: `${seat}-${type}-${index + 1}`, type })),
   );
 }
 
@@ -107,7 +107,7 @@ export function createGame({
     ],
     tiles: [],
     // Each player owns an independent ten-card deck and discard pile.
-    decks: { 1: shuffle(createDeck(), rng), 2: shuffle(createDeck(), rng) },
+    decks: { 1: shuffle(createDeck(1), rng), 2: shuffle(createDeck(2), rng) },
     discards: { 1: [], 2: [] },
     hands: { 1: [], 2: [] },
     timeControlMs: timeControlMinutes * 60_000,
