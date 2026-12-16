@@ -237,3 +237,14 @@ Added three CI-only files:
 The GitHub Actions workflow now has a separate PostgreSQL 17 job that runs this replay, then applies the Blockblock SQL draft and runs the existing Blockblock backend lifecycle/security tests against the resulting historical schema.
 
 **Status:** the replay harness passed in GitHub Actions run [49772524136](https://github.com/amineghribi/snake-game/actions/runs/49772524136) on commit `763af61`. The run replayed all 24 statements, passed final-schema/RLS/ACL/publication-membership assertions, applied the Blockblock SQL draft, and passed the Blockblock lifecycle/security test. The separate isolated Blockblock backend test, engine tests, syntax checks, Deno type-check, and lobby check also passed. The disposable PostgreSQL log warns that `wal_level` is below `logical`; the test proves publication membership, not actual logical replication or Supabase Realtime delivery. This remains a PostgreSQL test, not a hosted Supabase Edge Function/Realtime test. No production schema, migration ledger, Edge Function, or website was changed.
+
+
+## Repository migration directory normalized — 2026-12-16
+
+After the exact 24-version replay passed, the feature branch was normalized so the canonical `supabase/migrations/` directory now represents the production ledger rather than the mixed historical/rebased set:
+
+- Replaced the four mismatched canonical files (`20261215145224`, `20261215145411`, `20261215145602`, `20261215145801`) with the exact SQL recovered from the live `schema_migrations` ledger. The original archived copies remain under `supabase/drafts/live_migration_ledger/` as provenance.
+- Moved the five repository-only/rebased migrations out of `supabase/migrations/` into `supabase/drafts/rebased_migrations/`. Their SQL is preserved for reference; they are not deleted from the repository.
+- Updated `scripts/replay-live-migrations.sh` to replay the now-canonical 24 migration files directly, in production ledger order.
+
+The intended final canonical migration directory count is now 24, matching the 24 live ledger versions. The next CI run is required to verify this normalized canonical directory still replays successfully. This is a feature-branch source-history correction only; the production database and migration ledger remain untouched.
