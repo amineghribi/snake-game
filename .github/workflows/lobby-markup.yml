@@ -115,10 +115,21 @@ jobs:
         env:
           DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
         run: bash scripts/replay-live-migrations.sh
-      - name: Apply Blockblock backend draft after historical replay
+      - name: Generate timestamped Blockblock migration with Supabase CLI
+        run: |
+          npx --yes supabase@3.4.0 migration new blockblock_backend
+          migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_blockblock_backend.sql' -print | sort | tail -n 1)"
+          if [[ -z "$migration_file" ]]; then
+            echo "::error::Supabase CLI did not create the Blockblock migration file"
+            exit 1
+          fi
+          cp supabase/drafts/blockblock_backend.sql "$migration_file"
+          echo "BLOCKBLOCK_MIGRATION_FILE=$migration_file" >> "$GITHUB_ENV"
+          echo "Generated and populated $migration_file"
+      - name: Apply generated Blockblock migration after historical replay
         env:
           DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/drafts/blockblock_backend.sql
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$BLOCKBLOCK_MIGRATION_FILE"
       - name: Verify Blockblock lifecycle and security after historical replay
         env:
           DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
