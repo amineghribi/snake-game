@@ -168,14 +168,14 @@ button,input{font:inherit}button{cursor:pointer;border:0;border-radius:13px;padd
 </section>
 
 <section id="blockblockGame" class="hidden">
-<div class="blockblock-head panel"><div><div class="status" id="blockblockStatus">WAITING FOR PLAYER</div><div class="roomcode" id="blockblockRoomLabel">ROOM ------</div><div class="status" id="blockblockActionCount">0 / 100 actions</div></div><div style="display:flex;gap:8px"><button id="blockblockCopy" class="secondary">Copy invite</button><button id="blockblockLeave" class="secondary">Leave</button></div></div>
+<div class="blockblock-head panel"><div><div class="status" id="blockblockStatus">WAITING FOR PLAYER</div><div class="roomcode" id="blockblockRoomLabel">ROOM ------</div><div class="status" id="blockblockActionCount">0 / 100 actions</div></div><div style="display:flex;gap:8px"><button id="blockblockCopy" class="secondary">Copy invite</button><button id="blockblockBack" class="secondary">Back to games</button><button id="blockblockLeave" class="secondary">Exit room</button></div></div>
 <div class="blockblock-players">
  <div id="blockblockWhitePlayer" class="blockblock-player"><div><strong id="blockblockWhiteName">White</strong><small>WHITE · GOAL TOP</small></div><div id="blockblockWhiteClock" class="blockblock-clock">03:00</div></div>
  <div id="blockblockBlackPlayer" class="blockblock-player"><div><strong id="blockblockBlackName">Waiting…</strong><small>BLACK · GOAL BOTTOM</small></div><div id="blockblockBlackClock" class="blockblock-clock">03:00</div></div>
 </div>
 <div class="blockblock-boardwrap"><div id="blockblockBoard" class="blockblock-board" role="grid" aria-label="Blockblock 11 by 11 board"></div></div>
 <div id="blockblockNotice" class="blockblock-notice" role="status" aria-live="polite">Waiting for the second player…</div>
-<div class="blockblock-controls"><button id="blockblockMove" class="primary">Move pawn</button><button id="blockblockPlace" class="secondary">Place tile</button><button id="blockblockRotate" class="secondary" disabled>Rotate</button><button id="blockblockResign" class="danger">Resign</button><button id="blockblockRefresh" class="secondary">Refresh</button></div>
+<div class="blockblock-controls"><button id="blockblockMove" class="primary">Move pawn</button><button id="blockblockPlace" class="secondary">Place tile</button><button id="blockblockRotate" class="secondary" disabled>Rotate</button><button id="blockblockCancel" class="secondary" disabled>Cancel</button><button id="blockblockResign" class="danger">Resign</button><button id="blockblockRefresh" class="secondary">Refresh</button></div>
 <div class="blockblock-side"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>Your hand</strong><span class="status" id="blockblockHandCount">3 cards</span></div><div id="blockblockHand" class="blockblock-hand"></div><div class="blockblock-footnote">The server keeps your opponent’s card faces private. Select a card, choose an orientation, then place it on a highlighted square. Card footprints are provisional working assumptions and may be adjusted after comparison with the reference game.</div></div>
 
 </section>
