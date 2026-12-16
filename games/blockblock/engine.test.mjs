@@ -82,6 +82,19 @@ test("a pawn move refreshes only the moving player hand and increments version",
   assert.equal(state.players[0].y,10);
 });
 
+test("reshuffles only the active player's discard once when their deck is empty", () => {
+  const state = game();
+  const blackHand = structuredClone(state.hands[2]);
+  state.discards[1].push(...state.decks[1]);
+  state.decks[1] = [];
+  const next = movePawn(state,1,{x:5,y:9},0,100,fixedRng);
+  assert.equal(next.hands[1].length,3);
+  assert.equal(next.decks[1].length,7,"the ten-card pile is shuffled once, then three cards are drawn");
+  assert.equal(next.discards[1].length,0);
+  assert.equal(next.decks[2].length,7);
+  assert.deepEqual(next.hands[2],blackHand);
+});
+
 test("rejects wrong-turn, stale-version, and illegal moves without mutating input", () => {
   const state = game();
   assert.throws(() => movePawn(state,2,{x:5,y:1},0,100), /not your turn/);
