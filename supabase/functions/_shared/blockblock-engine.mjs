@@ -53,11 +53,9 @@ function shuffle(items, rng) {
 
 function drawCards(state, seat, count, rng) {
   const hand = state.hands[seat];
-  const deck = state.decks[seat];
-  const discard = state.discards[seat];
   for (let i = 0; i < count; i += 1) {
-    if (deck.length === 0 && discard.length > 0) {
-      state.decks[seat] = shuffle(discard, rng);
+    if (state.decks[seat].length === 0 && state.discards[seat].length > 0) {
+      state.decks[seat] = shuffle(state.discards[seat], rng);
       state.discards[seat] = [];
     }
     if (state.decks[seat].length === 0) break;
