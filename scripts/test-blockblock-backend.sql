@@ -75,7 +75,7 @@ select public.blockblock_start_game(
 );
 
 -- Public Realtime state must never contain private card data or session tokens.
-do $
+do $$
 declare v_public jsonb;
 begin
   select public_state into v_public from public.chk_rooms
@@ -83,7 +83,7 @@ begin
   if v_public ?| array['hands','decks','discards','hand','deck','discard','token'] then
     raise exception 'Private data leaked into public room state';
   end if;
-end $;
+end $$;
 
 -- Both valid tokens can retrieve their own seat metadata; a wrong token cannot.
 select public.blockblock_get_state(current_setting('test.blockblock_code'),repeat('a',64));
