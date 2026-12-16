@@ -73,6 +73,13 @@ assert.equal(thirdPlayer.status, 409);
 const client = createClient(apiUrl, anonKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
+const { data: room, error: roomLookupError } = await client
+  .from("chk_rooms")
+  .select("id")
+  .eq("code", created.body.code)
+  .single();
+assert.equal(roomLookupError, null, roomLookupError?.message);
+assert.ok(room?.id, "Could not resolve the room primary key for Realtime filtering");
 let resolveChange;
 let rejectChange;
 const changePromise = new Promise((resolve, reject) => {
@@ -93,7 +100,7 @@ const channel = client
       event: "UPDATE",
       schema: "public",
       table: "chk_rooms",
-      filter: `code=eq.${created.body.code}`,
+      filter: `id=eq.${room.id}`,
     },
     (payload) => resolveChange(payload),
   )
@@ -109,23 +116,34 @@ await Promise.race([
   sleep(20000).then(() => { throw new Error("Realtime subscription timed out"); }),
 ]);
 
-const resigned = await call({
-  action: "resign",
+const moved = await call({
+  action: "move",
   code: created.body.code,
   token: created.body.token,
   version: alice.body.version,
+  destination: { x: 5, y: 9 },
 });
-assert.equal(resigned.status, 200, JSON.stringify(resigned.body));
-assert.equal(resigned.body.status, "finished");
-assert.equal(resigned.body.version, 1);
+assert.equal(moved.status, 200, JSON.stringify(moved.body));
+assert.equal(moved.body.status, "playing");
+assert.equal(moved.body.version, 1);
 
 const realtimeEvent = await Promise.race([
   changePromise,
   sleep(20000).then(() => { throw new Error("No Realtime UPDATE event arrived"); }),
 ]);
 assert.equal(realtimeEvent.new.game_type, "blockblock");
-assert.equal(realtimeEvent.new.public_state.status, "finished");
+assert.equal(realtimeEvent.new.public_state.status, "playing");
 assert.equal(realtimeEvent.new.public_state.version, 1);
+
+const resigned = await call({
+  action: "resign",
+  code: created.body.code,
+  token: created.body.token,
+  version: moved.body.version,
+});
+assert.equal(resigned.status, 200, JSON.stringify(resigned.body));
+assert.equal(resigned.body.status, "finished");
+assert.equal(resigned.body.version, 2);
 
 await client.removeChannel(channel);
 console.log("Supabase Edge Function + Realtime integration checks passed.");
