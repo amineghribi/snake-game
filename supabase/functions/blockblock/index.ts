@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.89.0";
 import {
-  createGame, movePawn, resign, toPlayerView, toPublicState,
+  CARD_CATALOG, createGame, movePawn, placeTile, resign, toPlayerView, toPublicState,
 } from "../_shared/blockblock-engine.mjs";
 
 const corsHeaders = {
@@ -151,7 +151,9 @@ Deno.serve(async (req: Request) => {
       return response(publicPlayerView(await loadRow(code, token)));
     }
     if (action === "place") {
-      return fail("Card placement is not enabled until the official card footprints and blocked lanes are verified.", 409);
+      const next = placeTile(state, row.seat, body.placement, state.version, CARD_CATALOG, Date.now());
+      await commit(code, token, state, next, "place");
+      return response(publicPlayerView(await loadRow(code, token)));
     }
     return fail("Unknown Blockblock action.");
   } catch (error) {
