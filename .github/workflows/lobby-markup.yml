@@ -136,6 +136,19 @@ jobs:
         run: npx --yes supabase@3.4.0 start --exclude studio,storage-api,imgproxy,mailpit,logflare,vector,supavisor,postgres-meta
       - name: Apply all canonical migrations to local Supabase
         run: npx --yes supabase@3.4.0 db reset
+      - name: Verify logical replication and reload Realtime after migrations
+        run: |
+          db_container="$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -n 1)"
+          realtime_container="$(docker ps --format '{{.Names}}' | grep '^supabase_realtime_' | head -n 1)"
+          test -n "$db_container"
+          test -n "$realtime_container"
+          wal_level="$(docker exec "$db_container" psql -U postgres -d postgres -Atqc 'show wal_level')"
+          published="$(docker exec "$db_container" psql -U postgres -d postgres -Atqc "select count(*) from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='chk_rooms'")"
+          echo "Local PostgreSQL wal_level=$wal_level; chk_rooms publication count=$published"
+          test "$wal_level" = "logical"
+          test "$published" = "1"
+          docker restart "$realtime_container"
+          sleep 5
       - name: Install Supabase JS client for Realtime test
         run: npm install --no-save @supabase/supabase-js@2.89.0
       - name: Test Blockblock Edge Function and actual Realtime delivery
