@@ -1,19 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  BOARD_SIZE, CARD_COUNTS, createGame, hasPathToGoal, legalPawnMoves,
+  BOARD_SIZE, CARD_CATALOG, CARD_COUNTS, createGame, hasPathToGoal, legalPawnMoves,
   legalTilePlacements, movePawn, placeTile, resign, toPlayerView, toPublicState,
 } from "./engine.mjs";
 
 const fixedRng = () => 0.42;
-const catalog = {
-  I: [[[0,0],[1,0]], [[0,0],[0,1]]],
-  T: [[[0,0],[1,0],[2,0]], [[0,0],[0,1],[0,2]], [[0,0],[1,0],[2,0]], [[0,0],[0,1],[0,2]]],
-  L: [[[0,0],[0,1],[1,1]], [[0,0],[1,0],[0,1]], [[0,0],[1,0],[1,1]], [[1,0],[0,1],[1,1]]],
-  J: [[[1,0],[1,1],[0,1]], [[0,0],[0,1],[1,1]], [[0,0],[1,0],[0,1]], [[0,0],[1,0],[1,1]]],
-  P: [[[0,0],[1,0],[0,1]]],
-  K: [[[0,0],[1,0],[1,1]], [[1,0],[0,1],[1,1]]],
-};
+const catalog = CARD_CATALOG;
 const game = () => createGame({ playerNames: ["White", "Black"], now: 0, timeControlMinutes: 3, rng: fixedRng });
 
 test("creates a two-player 11x11 race with the correct goals and a ten-card deck", () => {
@@ -149,11 +142,11 @@ test("hides both private hands in public state and reveals only the requesting s
 });
 
 
-test("pathfinding respects blocked movement edges rather than build-slot occupancy", () => {
+test("pathfinding treats placed tile squares as blocked movement lanes", () => {
   const state = game();
   state.tiles = Array.from({length:BOARD_SIZE},(_,x)=>({
     id:`barrier-${x}`,type:"I",owner:2,cells:[{x,y:5}],
-    blockedEdges:[{from:{x,y:5},to:{x,y:6}}],
+    blockedEdges:[],
   }));
   assert.equal(hasPathToGoal(state,1),false);
   assert.equal(hasPathToGoal(state,2),false);
@@ -206,4 +199,16 @@ test("a 100th action is a draw even if it reaches the goal on that action", () =
   assert.equal(next.status,"finished");
   assert.equal(next.result,"draw");
   assert.equal(next.winnerSeat,null);
+});
+
+test("provisional production catalog defines every card and required rotation count", () => {
+  for (const type of Object.keys(CARD_COUNTS)) {
+    assert.equal(CARD_CATALOG[type].length, ({I:2,T:4,L:4,J:4,P:1,K:2})[type]);
+    assert.ok(CARD_CATALOG[type].every(rotation => rotation.length >= 4));
+  }
+});
+test("a pawn cannot step onto a placed tile square", () => {
+  const state = game();
+  state.tiles.push({id:"block",type:"I",owner:2,cells:[{x:5,y:9}]});
+  assert.ok(!legalPawnMoves(state,1).some(move => move.x===5 && move.y===9));
 });
