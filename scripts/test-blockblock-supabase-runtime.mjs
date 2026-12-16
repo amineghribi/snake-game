@@ -68,7 +68,7 @@ assert.equal(invalidToken.status, 400);
 const thirdPlayer = await call({
   action: "join", code: created.body.code, name: "Charlie",
 });
-assert.equal(thirdPlayer.status, 400);
+assert.equal(thirdPlayer.status, 409);
 
 const client = createClient(apiUrl, anonKey, {
   auth: { persistSession: false, autoRefreshToken: false },
