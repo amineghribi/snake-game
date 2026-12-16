@@ -86,6 +86,10 @@ const subscriptionPromise = new Promise((resolve, reject) => {
   resolveSubscription = resolve;
   rejectSubscription = reject;
 });
+let resolveChange;
+const changePromise = new Promise((resolve) => {
+  resolveChange = resolve;
+});
 const channel = client
   .channel(`blockblock-ci-${created.body.code}`)
   .on(
@@ -95,7 +99,7 @@ const channel = client
       schema: "public",
       table: "chk_rooms",
     },
-    () => {},
+    (payload) => resolveChange(payload),
   )
   .subscribe((status) => {
     if (status === "SUBSCRIBED") resolveSubscription();
@@ -129,7 +133,14 @@ const { data: updatedRoom, error: updatedRoomError } = await client
 assert.equal(updatedRoomError, null, updatedRoomError?.message);
 assert.equal(updatedRoom.public_state.version, 1);
 
-console.log("Realtime channel subscription handshake passed; database event delivery remains unverified in local CI.");
+const realtimeEvent = await Promise.race([
+  changePromise,
+  sleep(20000).then(() => { throw new Error("No Realtime UPDATE event arrived"); }),
+]);
+assert.equal(realtimeEvent.new.id, room.id);
+assert.equal(realtimeEvent.new.game_type, "blockblock");
+assert.equal(realtimeEvent.new.public_state.status, "playing");
+assert.equal(realtimeEvent.new.public_state.version, 1);
 
 const resigned = await call({
   action: "resign",
@@ -142,4 +153,4 @@ assert.equal(resigned.body.status, "finished");
 assert.equal(resigned.body.version, 2);
 
 await client.removeChannel(channel);
-console.log("Supabase Edge Function integration checks passed.");
+console.log("Supabase Edge Function + Realtime event delivery integration checks passed.");
