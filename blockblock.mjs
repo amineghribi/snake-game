@@ -132,8 +132,9 @@ function bbRender() {
   $bb("blockblockMove").disabled = !myTurn;
   $bb("blockblockResign").disabled = !playing || bbBusy;
   $bb("blockblockPlace").disabled = !myTurn || !(bbState.hand || []).length;
-  $bb("blockblockPlace").textContent = bbPlacementMode ? "Cancel tile" : "Place tile";
+  $bb("blockblockPlace").textContent = "Place tile";
   $bb("blockblockRotate").disabled = !myTurn || !bbPlacementMode || !bbSelectedCardId;
+  $bb("blockblockCancel").disabled = !bbPlacementMode || bbBusy;
   $bb("blockblockRotate").textContent = "Rotate (" + (bbSelectedRotation + 1) + ")";
   $bb("blockblockMove").classList.toggle("primary", !bbPlacementMode);
   $bb("blockblockPlace").classList.toggle("primary", bbPlacementMode);
@@ -266,7 +267,19 @@ $bb("blockblockMove").addEventListener("click", () => {
 });
 $bb("blockblockResign").addEventListener("click", bbResign);
 $bb("blockblockRefresh").addEventListener("click", () => bbRefresh().catch(error => bbError(error.message)));
-$bb("blockblockLeave").addEventListener("click", bbLeave);
+$bb("blockblockLeave").addEventListener("click", () => {
+  if (!confirm("Exit this Blockblock room and return to the games lobby?")) return;
+  bbLeave();
+});
+$bb("blockblockBack").addEventListener("click", () => {
+  if (bbPlacementMode) { bbPlacementMode = false; bbSelectedCardId = null; bbSelectedRotation = 0; }
+  bbLeave();
+});
+$bb("blockblockCancel").addEventListener("click", () => {
+  if (!bbPlacementMode || bbBusy) return;
+  bbPlacementMode = false; bbSelectedCardId = null; bbSelectedRotation = 0;
+  bbLastVersion = -1; bbRender();
+});
 $bb("blockblockCopy").addEventListener("click", async () => {
   if (!bbSession) return;
   const url = location.origin + location.pathname + "?blockblock=" + bbSession.code;
@@ -275,12 +288,8 @@ $bb("blockblockCopy").addEventListener("click", async () => {
 });
 $bb("blockblockPlace").addEventListener("click", () => {
   if (!bbCanAct()) return;
-  if (bbPlacementMode) {
-    bbPlacementMode = false; bbSelectedCardId = null; bbSelectedRotation = 0;
-  } else {
-    if (!bbSelectedCardId && bbState?.hand?.length) bbSelectedCardId = bbState.hand[0].id;
-    bbPlacementMode = !!bbSelectedCardId;
-  }
+  if (!bbSelectedCardId && bbState?.hand?.length) bbSelectedCardId = bbState.hand[0].id;
+  bbPlacementMode = !!bbSelectedCardId;
   bbLastVersion = -1; bbRender();
 });
 $bb("blockblockRotate").addEventListener("click", () => {
