@@ -142,6 +142,10 @@ jobs:
           config_files="$(docker inspect "$realtime_container" --format '{{ index .Config.Labels "com.docker.compose.project.config_files" }}')"
           test -n "$project"
           test -n "$service"
+          if [[ -z "$config_files" ]]; then
+            echo "Compose config-files label missing; resolving through docker compose ls"
+            config_files="$(docker compose ls --format json | jq -r --arg project "$project" '.[] | select(.Name == $project) | .ConfigFiles // empty')"
+          fi
           test -n "$config_files"
           echo "Compose project=$project service=$service files=$config_files"
           IFS=',' read -r -a compose_files <<< "$config_files"
