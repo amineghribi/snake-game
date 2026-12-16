@@ -79,6 +79,12 @@ const changePromise = new Promise((resolve, reject) => {
   resolveChange = resolve;
   rejectChange = reject;
 });
+let resolveSubscription;
+let rejectSubscription;
+const subscriptionPromise = new Promise((resolve, reject) => {
+  resolveSubscription = resolve;
+  rejectSubscription = reject;
+});
 const channel = client
   .channel(`blockblock-ci-${created.body.code}`)
   .on(
@@ -92,16 +98,16 @@ const channel = client
     (payload) => resolveChange(payload),
   )
   .subscribe((status) => {
-    if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-      rejectChange(new Error(`Realtime subscription failed: ${status}`));
+    if (status === "SUBSCRIBED") resolveSubscription();
+    if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+      rejectSubscription(new Error(`Realtime subscription failed: ${status}`));
     }
   });
 
-const subscriptionDeadline = Date.now() + 20000;
-while (channel.state !== "joined" && Date.now() < subscriptionDeadline) {
-  await sleep(100);
-}
-assert.equal(channel.state, "joined", "Realtime channel did not subscribe");
+await Promise.race([
+  subscriptionPromise,
+  sleep(20000).then(() => { throw new Error("Realtime subscription timed out"); }),
+]);
 
 const resigned = await call({
   action: "resign",
