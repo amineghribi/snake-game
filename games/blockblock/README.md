@@ -13,9 +13,9 @@ Blockblock is now wired into the main game selector and has a dedicated online r
 - A pawn move or tile placement counts as one action; action 100 is a draw, even if that action reaches the goal.
 - 1, 3, and 10 minute clocks; resignation; public state masks card faces and private deck/discard.
 
-## Explicitly unresolved geometry
+## Provisional geometry assumptions
 
-The official public rules explain the card types and rotation counts but do not expose a sufficiently clear, machine-readable footprint for every card. The engine therefore accepts a tile catalog as an input instead of silently inventing production card geometry. The test suite uses small synthetic footprints solely to test placement mechanics. Before wiring the live board, replace those fixtures with a verified catalog from the actual game.
+The official public rules explain the card types and rotation counts but do not expose machine-readable footprints. To keep implementation moving, `CARD_CATALOG` now supplies explicit provisional footprints: I is a four-cell bar; T, L and J are four-cell tetrominoes; P is a five-cell plus; K is a six-cell 2×3 block. Rotations follow the researched counts. These are design assumptions, not verified copies of the reference game's artwork, and can be replaced centrally.
 
 The official wording also does not unambiguously establish whether a tile crossing a completed row/column is removed whole or only the cells on that line. The current engine implements whole-tile removal as a provisional interpretation; confirm against the reference game before release.
 
@@ -33,7 +33,7 @@ The official wording also does not unambiguously establish whether a tile crossi
 The `../blockblock-preview.html` page remains a local pass-and-play preview. The integrated client is `../../blockblock.mjs` with styling in `../../blockblock.css`; it is loaded from the main `index.html` lobby. Both clients use the shared engine. Tile placement remains disabled until the official card geometry and lane mapping are verified.
 
 
-Movement lanes and build slots are separate coordinate layers; the final card catalog must explicitly map each placed piece to the lanes it blocks.
+The current playable model uses a unified 11×11 square grid: placed tile cells are blocked movement squares. This is a deliberate simplification until a reference image clarifies whether build slots and movement lanes are offset layers.
 
 ## Automated tests
 
@@ -52,13 +52,13 @@ The online backend is drafted but deliberately not deployed:
 
 The live project currently has 24 migration-ledger entries. The repository migration history must be reconciled with that ledger before this SQL can be promoted to a migration or applied. The live `chk_rooms_game_type_check` currently permits Chkobba, Rummy, Chess, Domino, and Kharbga; the draft adds Blockblock while preserving those five values.
 
-The Edge Function currently supports create, join, get, pawn move, and resignation. Tile placement intentionally returns a controlled error until verified card footprints and blocked-lane mappings are available. No production SQL or function deployment has been performed.
+The Edge Function draft supports create, join, get, pawn move, tile placement, and resignation. Tile placement uses the provisional catalog and is validated server-side. No production SQL or function deployment has been performed.
 
 
 ## Current implementation status
 
 - Main lobby includes a Blockblock selector and 1/3/10 minute clock choice.
 - Integrated client supports room creation/joining, six-character invite codes, Realtime refresh, board orientation, legal pawn steps/jumps/detours, clocks, hand privacy, resignation, and refresh.
-- The current UI intentionally disables tile placement. No card footprints or blocked-lane mappings are hardcoded from guesswork.
+- The integrated UI supports card selection, rotation, legal placement previews, and server-validated tile placement using the provisional catalog.
 - CI checks the integrated client syntax, shared lobby routing, all engine tests, and Deno type-check for the Edge Function.
 - The live Supabase project has no Blockblock function and no Blockblock schema. Do not advertise online play as live until the migration and function are deployed and tested on a development branch.
