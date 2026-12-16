@@ -77,7 +77,7 @@ test("a pawn move refreshes only the moving player hand and increments version",
   assert.equal(next.hands[2].length,3);
   assert.equal(next.decks[1].length,4,"only White's deck supplies the refreshed hand");
   assert.equal(next.decks[2].length,7,"Black's independent deck is untouched");
-  assert.equal(next.discards[1].length,0);
+  assert.equal(next.discards[1].length,3,"the moving player discards the previous hand before drawing");
   assert.equal(next.discards[2].length,0);
   assert.equal(state.players[0].y,10);
 });
@@ -174,7 +174,8 @@ test("a completed build-slot line clears tiles and preserves the remaining hand 
   assert.equal(next.activeSeat,1);
   assert.equal(next.actionCount,1);
   assert.equal(next.bonusActions,0);
-  assert.ok(!next.discard.some(card=>card.id===selected.id),"a placed card is consumed, not recycled by a line clear");
+  assert.ok(!next.hands[1].some(card=>card.id===selected.id),"the placed card is consumed");
+  assert.ok(!next.discards[1].some(card=>card.id===selected.id),"a cleared tile card is not recycled into the discard pile");
 });
 
 test("either player can resign, including while it is the opponent's turn", () => {
