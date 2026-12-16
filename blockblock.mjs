@@ -1,4 +1,4 @@
-import { legalPawnMoves } from "./games/blockblock/engine.mjs";
+import { CARD_CATALOG, legalPawnMoves, legalTilePlacements } from "./games/blockblock/engine.mjs";
 
 const $bb = (id) => document.getElementById(id);
 let bbSession = null;
@@ -8,6 +8,9 @@ let bbBusy = false;
 let bbTick = null;
 let bbLastVersion = -1;
 let bbLastMessage = "";
+let bbPlacementMode = false;
+let bbSelectedCardId = null;
+let bbSelectedRotation = 0;
 
 function bbCall(body) {
   return window.sb.functions.invoke("blockblock", { body }).then(({ data, error }) => {
@@ -57,18 +60,32 @@ function bbRender() {
   $bb("blockblockActionCount").textContent = (bbState.actionCount ?? 0) + " / 100 actions";
   $bb("blockblockHand").replaceChildren();
   for (const card of (bbState.hand || [])) {
-    const el = document.createElement("span");
-    el.className = "bb-card";
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "bb-card" + (bbSelectedCardId === card.id ? " selected" : "");
     el.textContent = card.type;
-    el.title = "Card " + card.type;
+    el.title = "Select " + card.type + " tile";
+    el.disabled = !bbCanAct();
+    el.addEventListener("click", () => {
+      bbSelectedCardId = card.id;
+      bbSelectedRotation = 0;
+      bbPlacementMode = true;
+      bbLastVersion = -1;
+      bbRender();
+    });
     $bb("blockblockHand").append(el);
   }
   $bb("blockblockHandCount").textContent = (bbState.handCounts?.[ownSeat] ?? bbState.hand?.length ?? 0) + " cards in your hand";
   const board = $bb("blockblockBoard");
   const shouldDraw = bbLastVersion !== bbState.version || board.childElementCount === 0;
   if (shouldDraw) {
-    const moves = bbCanAct() ? legalPawnMoves(bbState, ownSeat) : [];
+    const moves = bbCanAct() && !bbPlacementMode ? legalPawnMoves(bbState, ownSeat) : [];
     const legal = new Set(moves.map(m => m.x + "," + m.y));
+    const selectedCard = (bbState.hand || []).find(card => card.id === bbSelectedCardId);
+    const placements = bbCanAct() && bbPlacementMode && selectedCard
+      ? legalTilePlacements(bbState, ownSeat, CARD_CATALOG).filter(p => p.cardId === selectedCard.id && p.rotation === bbSelectedRotation)
+      : [];
+    const legalOrigins = new Set(placements.map(p => p.x + "," + p.y));
     const pawnAt = new Map(players.map(p => [p.x + "," + p.y, p]));
     const tileAt = new Map();
     for (const tile of (bbState.tiles || [])) for (const cell of tile.cells || []) tileAt.set(cell.x + "," + cell.y, tile);
@@ -99,6 +116,10 @@ function bbRender() {
           cell.classList.add("legal");
           cell.disabled = false;
           cell.addEventListener("click", () => bbMove({ x, y }));
+        } else if (legalOrigins.has(k)) {
+          cell.classList.add("legal","tile-legal");
+          cell.disabled = false;
+          cell.addEventListener("click", () => bbPlace({ x, y }));
         } else {
           cell.disabled = true;
         }
@@ -110,12 +131,17 @@ function bbRender() {
   const myTurn = bbCanAct();
   $bb("blockblockMove").disabled = !myTurn;
   $bb("blockblockResign").disabled = !playing || bbBusy;
-  $bb("blockblockPlace").disabled = true;
+  $bb("blockblockPlace").disabled = !myTurn || !(bbState.hand || []).length;
+  $bb("blockblockPlace").textContent = bbPlacementMode ? "Cancel tile" : "Place tile";
+  $bb("blockblockRotate").disabled = !myTurn || !bbPlacementMode || !bbSelectedCardId;
+  $bb("blockblockRotate").textContent = "Rotate (" + (bbSelectedRotation + 1) + ")";
+  $bb("blockblockMove").classList.toggle("primary", !bbPlacementMode);
+  $bb("blockblockPlace").classList.toggle("primary", bbPlacementMode);
   $bb("blockblockNotice").textContent = bbLastMessage || (
     bbState.status === "waiting" ? "Share the room code. Your opponent can join from the lobby." :
     bbState.status === "finished" ? (bbState.result === "draw" ? "The match is a draw." :
       (bbState.winnerSeat === ownSeat ? "You won! " : "You lost. ") + (bbState.lastAction || "")) :
-    myTurn ? "Your turn. Move your pawn to a highlighted square." : "Opponent's turn. Waiting for their move…"
+    myTurn ? (bbPlacementMode ? "Choose a highlighted tile location. Card shapes are provisional." : "Your turn. Move your pawn or select a card to build.") : "Opponent's turn. Waiting for their move…"
   );
 }
 function bbShow(state, token) {
@@ -154,6 +180,27 @@ async function bbRefresh(force = false) {
   bbState = state;
   bbLastVersion = -1;
   bbRender();
+}
+async function bbPlace(origin) {
+  if (!bbCanAct() || !bbPlacementMode || !bbSelectedCardId) return;
+  const placement = legalTilePlacements(bbState, bbState.seat, CARD_CATALOG)
+    .find(p => p.cardId === bbSelectedCardId && p.rotation === bbSelectedRotation && p.x === origin.x && p.y === origin.y);
+  if (!placement) return;
+  bbBusy = true;
+  try {
+    const state = await bbCall({
+      action: "place", code: bbSession.code, token: bbSession.token,
+      version: bbState.version, placement,
+    });
+    bbState = state;
+    bbSelectedCardId = null; bbSelectedRotation = 0; bbPlacementMode = false;
+    bbLastVersion = -1; bbLastMessage = ""; bbRender();
+  } catch (error) {
+    bbLastMessage = error.message || "Tile placement rejected.";
+    try { await bbRefresh(true); } catch (_) { bbError(bbLastMessage); }
+  } finally {
+    bbBusy = false; bbLastVersion = -1; bbRender();
+  }
 }
 async function bbMove(destination) {
   if (!bbCanAct()) return;
@@ -224,7 +271,21 @@ $bb("blockblockCopy").addEventListener("click", async () => {
   catch (_) { prompt("Copy this invitation:", url); }
 });
 $bb("blockblockPlace").addEventListener("click", () => {
-  bbError("Tile placement is being held until the official card footprints and lane mapping are verified.");
+  if (!bbCanAct()) return;
+  if (bbPlacementMode) {
+    bbPlacementMode = false; bbSelectedCardId = null; bbSelectedRotation = 0;
+  } else {
+    if (!bbSelectedCardId && bbState?.hand?.length) bbSelectedCardId = bbState.hand[0].id;
+    bbPlacementMode = !!bbSelectedCardId;
+  }
+  bbLastVersion = -1; bbRender();
+});
+$bb("blockblockRotate").addEventListener("click", () => {
+  if (!bbPlacementMode || !bbSelectedCardId) return;
+  const card = bbState.hand.find(item => item.id === bbSelectedCardId);
+  const count = CARD_CATALOG[card?.type]?.length || 1;
+  bbSelectedRotation = (bbSelectedRotation + 1) % count;
+  bbLastVersion = -1; bbRender();
 });
 window.blockblockCreate = blockblockCreate;
 window.blockblockJoin = blockblockJoin;
