@@ -260,7 +260,10 @@ function bbLeave() {
   $bb("blockblockGame").classList.add("hidden");
   $bb("lobby").classList.remove("hidden");
 }
-$bb("blockblockMove").addEventListener("click", () => bbRender());
+$bb("blockblockMove").addEventListener("click", () => {
+  bbPlacementMode = false; bbSelectedCardId = null; bbSelectedRotation = 0;
+  bbLastVersion = -1; bbRender();
+});
 $bb("blockblockResign").addEventListener("click", bbResign);
 $bb("blockblockRefresh").addEventListener("click", () => bbRefresh().catch(error => bbError(error.message)));
 $bb("blockblockLeave").addEventListener("click", bbLeave);
