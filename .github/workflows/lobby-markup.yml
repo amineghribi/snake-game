@@ -21,7 +21,6 @@ jobs:
         run: node scripts/check-lobby-structure.mjs
 
   blockblock-engine:
-    if: ${{ hashFiles('games/blockblock/engine.test.mjs') != '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -29,6 +28,182 @@ jobs:
         with:
           persist-credentials: false
       - name: Check Blockblock engine syntax
+        if: hashFiles('games/blockblock/engine.test.mjs') != ''
         run: node --check games/blockblock/engine.mjs
+      - name: Check Blockblock preview syntax
+        if: hashFiles('blockblock-preview.mjs') != ''
+        run: node --check blockblock-preview.mjs
+      - name: Check integrated Blockblock client syntax
+        if: hashFiles('blockblock.mjs') != ''
+        run: node --check blockblock.mjs
       - name: Run Blockblock rules tests
+        if: hashFiles('games/blockblock/engine.test.mjs') != ''
         run: node --test games/blockblock/engine.test.mjs
+      - name: Set up Deno
+        if: hashFiles('supabase/functions/blockblock/index.ts') != ''
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Blockblock Edge Function
+        if: hashFiles('supabase/functions/blockblock/index.ts') != ''
+        run: deno check supabase/functions/blockblock/index.ts
+
+  blockblock-backend-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Build isolated live-schema fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d postgres -f scripts/blockblock-postgres-fixture.sql
+      - name: Apply Blockblock backend draft to disposable PostgreSQL
+        env:
+          PGPASSWORD: postgres
+        run: psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d postgres -f supabase/drafts/blockblock_backend.sql
+      - name: Verify Blockblock backend lifecycle and security
+        env:
+          PGPASSWORD: postgres
+        run: psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d postgres -f scripts/test-blockblock-backend.sql
+
+  live-migration-history-replay:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Replay exact production migration history in disposable PostgreSQL 17
+        env:
+          DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+        run: bash scripts/replay-live-migrations.sh
+      - name: Apply canonical Blockblock migration after historical replay
+        env:
+          DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216101907_blockblock_backend.sql
+      - name: Verify Blockblock lifecycle and security after historical replay
+        env:
+          DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/test-blockblock-backend.sql
+
+  supabase-runtime-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Start isolated local Supabase stack
+        run: npx --yes supabase@3.4.0 start --exclude studio,storage-api,imgproxy,mailpit,logflare,vector,supavisor,postgres-meta
+      - name: Configure local Realtime Postgres Changes publication
+        run: |
+          realtime_container="$(docker ps --format '{{.Names}}' | grep '^supabase_realtime_' | head -n 1)"
+          project="$(docker inspect "$realtime_container" --format '{{ index .Config.Labels "com.docker.compose.project" }}')"
+          service="$(docker inspect "$realtime_container" --format '{{ index .Config.Labels "com.docker.compose.service" }}')"
+          config_files="$(docker inspect "$realtime_container" --format '{{ index .Config.Labels "com.docker.compose.project.config_files" }}')"
+          test -n "$project"
+          test -n "$service"
+          if [[ -z "$config_files" ]]; then
+            echo "Compose config-files label missing; resolving through docker compose ls"
+            config_files="$(docker compose ls --format json | jq -r --arg project "$project" '.[] | select(.Name == $project) | .ConfigFiles // empty')"
+          fi
+          test -n "$config_files"
+          echo "Compose project=$project service=$service files=$config_files"
+          IFS=',' read -r -a compose_files <<< "$config_files"
+          compose_args=()
+          for compose_file in "${compose_files[@]}"; do
+            compose_args+=(-f "$compose_file")
+          done
+          env_file="$(dirname "${compose_files[0]}")/.env"
+          env_args=()
+          if [[ -f "$env_file" ]]; then
+            echo "Using Compose environment file $env_file"
+            env_args+=(--env-file "$env_file")
+          else
+            echo "No generated Compose .env file at $env_file"
+          fi
+          cat > /tmp/realtime-publications.override.yml <<'YAML'
+          services:
+            realtime:
+              environment:
+                PUBLICATIONS: '["supabase_realtime"]'
+          YAML
+          docker compose "${env_args[@]}" -p "$project" "${compose_args[@]}" -f /tmp/realtime-publications.override.yml config | grep -A 2 -B 2 'PUBLICATIONS'
+          docker compose "${env_args[@]}" -p "$project" "${compose_args[@]}" -f /tmp/realtime-publications.override.yml up -d --force-recreate "$service"
+          docker inspect "$realtime_container" --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -F 'PUBLICATIONS=["supabase_realtime"]'
+      - name: Apply all canonical migrations to local Supabase
+        run: npx --yes supabase@3.4.0 db reset
+      - name: Verify logical replication and reload Realtime after migrations
+        run: |
+          db_container="$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -n 1)"
+          realtime_container="$(docker ps --format '{{.Names}}' | grep '^supabase_realtime_' | head -n 1)"
+          test -n "$db_container"
+          test -n "$realtime_container"
+          wal_level="$(docker exec "$db_container" psql -U postgres -d postgres -Atqc 'show wal_level')"
+          published="$(docker exec "$db_container" psql -U postgres -d postgres -Atqc "select count(*) from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='chk_rooms'")"
+          realtime_env="$(docker inspect "$realtime_container" --format '{{range .Config.Env}}{{println .}}{{end}}')"
+          echo "$realtime_env" | grep '^PUBLICATIONS='
+          echo "Local PostgreSQL wal_level=$wal_level; chk_rooms publication count=$published"
+          test "$wal_level" = "logical"
+          test "$published" = "1"
+          echo "$realtime_env" | grep -F 'PUBLICATIONS=["supabase_realtime"]'
+          docker restart "$realtime_container"
+          sleep 5
+      - name: Install Supabase JS client for Realtime test
+        run: npm install --no-save @supabase/supabase-js@2.120.1
+      - name: Test Blockblock Edge Function and actual Realtime delivery
+        run: |
+          eval "$(npx --yes supabase@3.4.0 status -o env)"
+          export API_URL ANON_KEY
+          node scripts/test-blockblock-supabase-runtime.mjs
+      - name: Collect Realtime diagnostics on failure
+        if: failure()
+        run: |
+          realtime_container="$(docker ps -a --format '{{.Names}}' | grep '^supabase_realtime_' | head -n 1)"
+          if [[ -n "$realtime_container" ]]; then
+            docker inspect "$realtime_container" --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E 'PUBLICATIONS|DB_HOST|DB_PORT|DB_USER|DB_AFTER_CONNECT_QUERY' || true
+            docker logs --tail 200 "$realtime_container" || true
+          fi
+      - name: Stop isolated local Supabase stack
+        if: always()
+        continue-on-error: true
+        run: npx --yes supabase@3.4.0 stop

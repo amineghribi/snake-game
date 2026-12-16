@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102d27">
+<title>Blockblock — Rules Preview</title>
+<style>
+:root{color-scheme:dark;--bg:#0b211d;--panel:#14362e;--gold:#e9c878;--cream:#fff8e9;--muted:#b8c9c1;--line:#ffffff24}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#174b3d,var(--bg) 72%);color:var(--cream);font:15px system-ui,sans-serif;min-height:100vh}
+main{max-width:1080px;margin:auto;padding:22px 16px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.brand{color:var(--gold);font-weight:900;letter-spacing:.12em}.sub{color:var(--muted);font-size:13px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:18px;margin-top:18px}.panel{background:#ffffff0b;border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 16px 38px #0003}
+.board-wrap{max-width:720px;margin:auto}.board{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:3px;padding:8px;background:#775334;border:4px solid #c49b63;border-radius:15px;touch-action:manipulation}
+.square{aspect-ratio:1;min-width:0;padding:0;border-radius:4px;background:#e7d4ad;color:#26352e;position:relative;display:grid;place-items:center;font-size:clamp(12px,2.8vw,25px);font-weight:900}
+.square.goal-white{background:#d9c28f}.square.goal-black{background:#c8b17e}.square.legal{outline:3px solid #4ed59c;outline-offset:-3px;cursor:pointer}.square:disabled{opacity:1;cursor:default}.pawn-white{color:#fff;background:#294a43;border:2px solid #fff;border-radius:50%;width:72%;height:72%;display:grid;place-items:center;box-shadow:0 2px 5px #0007}.pawn-black{color:#18221f;background:#f3f0e8;border:2px solid #18221f;border-radius:50%;width:72%;height:72%;display:grid;place-items:center;box-shadow:0 2px 5px #0007}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.player{padding:11px;border:1px solid var(--line);border-radius:12px;background:#0002}.player.active{border-color:var(--gold);background:#e9c87812}.player strong{display:block}.clock{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--gold)}
+button,select{font:inherit}button{border:1px solid var(--line);border-radius:10px;padding:10px 13px;background:#ffffff12;color:var(--cream);font-weight:750;cursor:pointer}button.primary{background:var(--gold);color:#241d11;border:0}button:disabled{opacity:.4;cursor:not-allowed}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.cards{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.card{padding:9px 12px;border-radius:9px;background:#f8f0dc;color:#1c2924;font-weight:900;min-width:42px;text-align:center}
+.note{font-size:13px;line-height:1.55;color:var(--muted);margin-top:12px}.notice{border:1px solid #e9c87855;background:#e9c87812;border-radius:12px;padding:12px;margin-top:12px;font-size:13px;line-height:1.5}.status{min-height:40px;color:var(--gold);font-weight:700;margin-top:10px}
+label{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}select{width:100%;padding:10px;border-radius:9px;background:#0b211d;color:white;border:1px solid var(--line)}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.side{order:-1}.board{gap:2px;padding:5px}.panel{padding:12px}.clock{font-size:19px}}
+</style>
+</head>
+<body><main>
+<header class="top"><div><div class="brand">BLOCKBLOCK · RULES PREVIEW</div><div class="sub">A local two-player prototype — no online rooms or production services.</div></div><button id="reset" class="primary">New match</button></header>
+<div class="layout">
+<section class="panel">
+ <div class="players">
+  <div id="whitePlayer" class="player"><strong>White · <span id="whiteName">White</span></strong><div id="whiteClock" class="clock">03:00</div></div>
+  <div id="blackPlayer" class="player"><strong>Black · <span id="blackName">Black</span></strong><div id="blackClock" class="clock">03:00</div></div>
+ </div>
+ <div class="board-wrap"><div id="board" class="board" role="grid" aria-label="11 by 11 Blockblock board"></div></div>
+ <div id="status" class="status" role="status">White to move.</div>
+ <div class="actions"><button id="moveMode" class="primary">Move pawn</button><button id="placeMode">Place tile</button><button id="rotateTile">Rotate</button><button id="resign">Resign</button><button id="reset2">Restart</button></div>
+</section>
+<aside class="panel side">
+ <label for="clockSelect">Clock per player</label><select id="clockSelect"><option value="1">1 minute · Bullet</option><option value="3" selected>3 minutes · Blitz</option><option value="10">10 minutes · Rapid</option></select>
+ <h3 style="margin:18px 0 5px">Your hand</h3><div id="hand" class="cards"></div>
+ <p id="handCaption" class="note">Cards are private to the active player in this local pass-and-play preview.</p>
+ <div class="notice"><strong>Provisional card geometry is enabled.</strong><br>The six card footprints and unified movement/build grid are working assumptions. They are centralized in the rules engine and can be replaced when clearer reference material is available.</div>
+ <p class="note">Choose <b>Move pawn</b> and tap a highlighted square, or select a card and use <b>Place tile</b>. Rotate the selected tile and tap a highlighted placement origin. Both players must retain a route to their goal.</p>
+ <p class="note">This preview uses the rules engine directly. It is not connected to room codes, Supabase Realtime, or the live website.</p>
+</aside>
+</div></main>
+<script type="module" src="./blockblock-preview.mjs"></script>
+</body></html>

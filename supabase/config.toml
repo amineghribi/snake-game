@@ -1,2 +1,7 @@
+project_id = "blockblock-ci"
+
 [functions.chess]
+verify_jwt = false
+
+[functions.blockblock]
 verify_jwt = false

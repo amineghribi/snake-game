@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#092f27"><title>Tunisian Games — Chkobba, Rummy, Kharbga & Chess</title>
+<meta name="theme-color" content="#092f27"><title>Tunisian Games — Chkobba, Rummy, Kharbga, Chess & Blockblock</title>
+<link rel="stylesheet" href="./blockblock.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--felt:#0d493b;--felt2:#08372e;--gold:#e9c878;--cream:#fff8e9;--ink:#18221f;--muted:#b8c9c1}
@@ -113,11 +114,13 @@ button,input{font:inherit}button{cursor:pointer;border:0;border-radius:13px;padd
 <button type="button" class="game-choice" data-game="kharbga"><span class="game-icon">⚫</span><strong>Kharbga · 7×7</strong><small>Traditional Tunisian strategy · 2 players</small></button>
 <button type="button" class="game-choice" data-game="chess"><span class="game-icon">♟</span><strong>Chess Rapid · 10+0</strong><small>Standard chess · 1 vs 1 · 10 minutes each</small></button>
 <button type="button" class="game-choice" data-game="domino"><span class="game-icon">🁣</span><strong>Dominoes</strong><small>Double-Six Draw · 2–4 players · individual scoring</small></button>
+<button type="button" class="game-choice" data-game="blockblock"><span class="game-icon">🧱</span><strong>Blockblock</strong><small>11×11 pawn race · tile tactics · 1 vs 1</small></button>
 </div>
 <div id="khLobbyLang" class="hidden" style="text-align:center;margin:0 auto 12px"><button type="button" class="secondary">العربية</button></div>
 <div id="dominoLobbyLang" class="hidden" style="text-align:center;margin:0 auto 12px"><button type="button" class="secondary">العربية</button></div>
 <div id="dominoOptions" class="domino-options hidden"><label for="dominoMaxPlayers">Players in your Domino room</label><select id="dominoMaxPlayers"><option value="2">2 players</option><option value="3">3 players</option><option value="4">4 players</option></select><div class="hint">Double-Six Draw · Individual scoring · Arabic / English</div></div>
 <div id="rummyOptions" class="game-options hidden"><label for="rummyMaxPlayers">Players in your Rummy room</label><select id="rummyMaxPlayers"><option value="2">2 players</option><option value="3">3 players</option><option value="4">4 players</option></select></div>
+<div id="blockblockOptions" class="game-options hidden"><label for="blockblockClockSelect">Blockblock clock per player</label><select id="blockblockClockSelect"><option value="1">1 minute · Bullet</option><option value="3" selected>3 minutes · Blitz</option><option value="10">10 minutes · Rapid</option></select></div>
 <div class="form"><input id="nickname" maxlength="18" placeholder="Your nickname" autocomplete="nickname"><button id="create" class="primary">Create a room</button><input id="roomcode" class="wide" maxlength="6" placeholder="Enter room code" autocapitalize="characters"><button id="join" class="secondary wide">Join a room</button></div>
 <div id="lobbyError" class="error" role="alert"></div><div class="hint" id="lobbyHint">Chkobba supports 2 players. Rummy supports 2–4 players.</div>
 </section>
@@ -164,6 +167,18 @@ button,input{font:inherit}button{cursor:pointer;border:0;border-radius:13px;padd
   <div class="footer"><button id="khRefresh" class="secondary">Refresh game</button><button id="khBack" class="primary hidden">Back to lobby</button></div>
 </section>
 
+<section id="blockblockGame" class="hidden">
+<div class="blockblock-head panel"><div><div class="status" id="blockblockStatus">WAITING FOR PLAYER</div><div class="roomcode" id="blockblockRoomLabel">ROOM ------</div><div class="status" id="blockblockActionCount">0 / 100 actions</div></div><div style="display:flex;gap:8px"><button id="blockblockCopy" class="secondary">Copy invite</button><button id="blockblockBack" class="secondary">Back to games</button><button id="blockblockLeave" class="secondary">Exit room</button></div></div>
+<div class="blockblock-players">
+ <div id="blockblockWhitePlayer" class="blockblock-player"><div><strong id="blockblockWhiteName">White</strong><small>WHITE · GOAL TOP</small></div><div id="blockblockWhiteClock" class="blockblock-clock">03:00</div></div>
+ <div id="blockblockBlackPlayer" class="blockblock-player"><div><strong id="blockblockBlackName">Waiting…</strong><small>BLACK · GOAL BOTTOM</small></div><div id="blockblockBlackClock" class="blockblock-clock">03:00</div></div>
+</div>
+<div class="blockblock-boardwrap"><div id="blockblockBoard" class="blockblock-board" role="grid" aria-label="Blockblock 11 by 11 board"></div></div>
+<div id="blockblockNotice" class="blockblock-notice" role="status" aria-live="polite">Waiting for the second player…</div>
+<div class="blockblock-controls"><button id="blockblockMove" class="primary">Move pawn</button><button id="blockblockPlace" class="secondary">Place tile</button><button id="blockblockRotate" class="secondary" disabled>Rotate</button><button id="blockblockCancel" class="secondary" disabled>Cancel</button><button id="blockblockResign" class="danger">Resign</button><button id="blockblockRefresh" class="secondary">Refresh</button></div>
+<div class="blockblock-side"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>Your hand</strong><span class="status" id="blockblockHandCount">3 cards</span></div><div id="blockblockHand" class="blockblock-hand"></div><div class="blockblock-footnote">The server keeps your opponent’s card faces private. Select a card, choose an orientation, then place it on a highlighted square. Card footprints are provisional working assumptions and may be adjusted after comparison with the reference game.</div></div>
+
+</section>
 <section id="chessGame" class="hidden">
 <div class="chesshead panel">
 <div><div class="status" id="chessStatus">WAITING FOR PLAYER</div><div class="roomcode" id="chessRoomLabel">ROOM ------</div></div>
@@ -201,7 +216,7 @@ button,input{font:inherit}button{cursor:pointer;border:0;border-radius:13px;padd
 <script>
 const SUPABASE_URL='https://deyltugpgdppcckxepgy.supabase.co';
 const SUPABASE_KEY='sb_publishable_ZNXJyh505fFgyF2sVQl63Q_knRyWBB9';
-const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);window.sb=sb;
 const $=id=>document.getElementById(id);
 let current=null,channel=null,view=null,busy=false,viewRequest=0,selectedGame='chkobba';
 const suits={clubs:'♣',diamonds:'♦',hearts:'♥',spades:'♠'};
@@ -209,10 +224,10 @@ const rankName={A:'A',J:'J',Q:'Q',K:'K'};
 function err(msg){$('lobbyError').textContent=msg||''}
 function cardNode(c,clickable=false){const el=document.createElement('button');el.type='button';el.className='playingcard '+(['hearts','diamonds'].includes(c.suit)?'red':'');el.dataset.cardId=c.id;el.disabled=!clickable||busy;el.innerHTML='<span class="rank">'+(rankName[c.rank]||c.rank)+'</span><span class="center">'+suits[c.suit]+'</span><span class="corner">'+(rankName[c.rank]||c.rank)+'</span>';if(clickable)el.addEventListener('click',()=>play(c.id));return el}
 function showGame(){ $('lobby').classList.add('hidden');$('game').classList.toggle('hidden',['rummy','domino'].includes(current?.gameType));$('rummyGame').classList.toggle('hidden',current?.gameType!=='rummy');$('dominoGame').classList.toggle('hidden',current?.gameType!=='domino'); }
-function showLobby(){ $('game').classList.add('hidden');$('rummyGame').classList.add('hidden');$('dominoGame').classList.add('hidden');$('kharbgaGame').classList.add('hidden');$('chessGame').classList.add('hidden');$('lobby').classList.remove('hidden'); if(channel)sb.removeChannel(channel);channel=null;if(chessChannel)sb.removeChannel(chessChannel);chessChannel=null;current=null;view=null;viewRequest++; }
+function showLobby(){ $('game').classList.add('hidden');$('rummyGame').classList.add('hidden');$('dominoGame').classList.add('hidden');$('kharbgaGame').classList.add('hidden');$('chessGame').classList.add('hidden');$('blockblockGame').classList.add('hidden');$('lobby').classList.remove('hidden'); if(channel)sb.removeChannel(channel);channel=null;if(chessChannel)sb.removeChannel(chessChannel);chessChannel=null;current=null;view=null;viewRequest++; }
 async function rpc(name,args){const {data,error}=await sb.rpc(name,args);if(error)throw error;return data}
-async function createRoom(){try{err('');const name=$('nickname').value.trim();if(!name)throw Error('Enter your nickname first.');const gameType=selectedGame;if(gameType==='chess'){await chessCreate();return;}const data=gameType==='domino'?await rpc('domino_create_room',{p_name:name,p_max_players:Number($('dominoMaxPlayers').value)}):gameType==='rummy'?await rpc('rummy_create_room',{p_name:name,p_max_players:Number($('rummyMaxPlayers').value)}):await rpc('chk_create_room',{p_name:name});localStorage.removeItem('chess_session');current={code:data.code,token:data.token,gameType};localStorage.setItem('chk_session',JSON.stringify(current));await loadRoom();}catch(e){err(e.message)}}
-async function joinRoom(){try{err('');const name=$('nickname').value.trim(),code=$('roomcode').value.trim().toUpperCase();if(!name)throw Error('Enter your nickname first.');if(code.length!==6)throw Error('Enter the 6-character room code.');const gameType=selectedGame;if(gameType==='chess'){await chessJoin();return;}const data=gameType==='domino'?await rpc('domino_join_room',{p_code:code,p_name:name}):gameType==='rummy'?await rpc('rummy_join_room',{p_code:code,p_name:name}):await rpc('chk_join_room',{p_code:code,p_name:name});localStorage.removeItem('chess_session');current={code:data.code,token:data.token,gameType};localStorage.setItem('chk_session',JSON.stringify(current));await loadRoom();}catch(e){err(e.message)}}
+async function createRoom(){try{err('');const name=$('nickname').value.trim();if(!name)throw Error('Enter your nickname first.');const gameType=selectedGame;if(gameType==='chess'){await chessCreate();return;}if(gameType==='blockblock'){await window.blockblockCreate();return;}const data=gameType==='domino'?await rpc('domino_create_room',{p_name:name,p_max_players:Number($('dominoMaxPlayers').value)}):gameType==='rummy'?await rpc('rummy_create_room',{p_name:name,p_max_players:Number($('rummyMaxPlayers').value)}):await rpc('chk_create_room',{p_name:name});localStorage.removeItem('chess_session');current={code:data.code,token:data.token,gameType};localStorage.setItem('chk_session',JSON.stringify(current));await loadRoom();}catch(e){err(e.message)}}
+async function joinRoom(){try{err('');const name=$('nickname').value.trim(),code=$('roomcode').value.trim().toUpperCase();if(!name)throw Error('Enter your nickname first.');if(code.length!==6)throw Error('Enter the 6-character room code.');const gameType=selectedGame;if(gameType==='chess'){await chessJoin();return;}if(gameType==='blockblock'){await window.blockblockJoin();return;}const data=gameType==='domino'?await rpc('domino_join_room',{p_code:code,p_name:name}):gameType==='rummy'?await rpc('rummy_join_room',{p_code:code,p_name:name}):await rpc('chk_join_room',{p_code:code,p_name:name});localStorage.removeItem('chess_session');current={code:data.code,token:data.token,gameType};localStorage.setItem('chk_session',JSON.stringify(current));await loadRoom();}catch(e){err(e.message)}}
 async function refreshRoom(){if(!current)return null;const seq=++viewRequest;const rpcName=current.gameType==='rummy'?'rummy_get_room':current.gameType==='domino'?'domino_get_room':'chk_get_room';const data=await rpc(rpcName,{p_code:current.code,p_token:current.token});if(seq===viewRequest){view=data;if(current.gameType==='rummy')rummyRender();else if(current.gameType==='domino')dominoRender();else render()}return data;}
 async function loadRoom(){if(!current)return;if(current.gameType==='rummy')return rummyLoadRoom();if(current.gameType==='domino')return dominoLoadRoom();const seq=++viewRequest;const data=await rpc('chk_get_room',{p_code:current.code,p_token:current.token});if(seq!==viewRequest)return;view=data;showGame();render();subscribe();}
 function subscribe(){if(channel)sb.removeChannel(channel);channel=sb.channel('room-'+current.code).on('postgres_changes',{event:'UPDATE',schema:'public',table:'chk_rooms'},async payload=>{if(payload.new?.code===current.code){try{await refreshRoom()}catch(e){if(current?.gameType==='rummy')rummySetMessage(e.message,true);else if(current?.gameType==='domino')dominoSetMessage(e.message,true);else $('gameLog').textContent=e.message}}}).subscribe();}
@@ -224,9 +239,9 @@ $('copy').onclick=async()=>{const link=location.origin+location.pathname+'?room=
 $('leave').onclick=()=>{localStorage.removeItem('chk_session');history.replaceState({},'',location.pathname);showLobby()};
 $('refresh').onclick=async()=>{try{await refreshRoom()}catch(e){$('gameLog').textContent=e.message}};
 $('rematch').onclick=()=>{localStorage.removeItem('chk_session');showLobby()};
-document.querySelectorAll('.game-choice').forEach(btn=>btn.addEventListener('click',()=>{selectedGame=btn.dataset.game;document.querySelectorAll('.game-choice').forEach(x=>x.classList.toggle('selected',x===btn));$('rummyOptions').classList.toggle('hidden',selectedGame!=='rummy');$('dominoOptions').classList.toggle('hidden',selectedGame!=='domino');$('lobbyHint').textContent=selectedGame==='rummy'?'Rummy uses 13 cards per player and supports 2–4 players.':selectedGame==='domino'?'Domino Draw supports 2–4 individual players.':selectedGame==='kharbga'?'Kharbga is a two-player 7×7 strategy game.':selectedGame==='chess'?'Chess Rapid is standard 1v1 chess with 10 minutes per player.':'Chkobba supports 2 players.';}));
+document.querySelectorAll('.game-choice').forEach(btn=>btn.addEventListener('click',()=>{selectedGame=btn.dataset.game;document.querySelectorAll('.game-choice').forEach(x=>x.classList.toggle('selected',x===btn));$('rummyOptions').classList.toggle('hidden',selectedGame!=='rummy');$('dominoOptions').classList.toggle('hidden',selectedGame!=='domino');$('blockblockOptions').classList.toggle('hidden',selectedGame!=='blockblock');$('lobbyHint').textContent=selectedGame==='rummy'?'Rummy uses 13 cards per player and supports 2–4 players.':selectedGame==='domino'?'Domino Draw supports 2–4 individual players.':selectedGame==='kharbga'?'Kharbga is a two-player 7×7 strategy game.':selectedGame==='chess'?'Chess Rapid is standard 1v1 chess with 10 minutes per player.':selectedGame==='blockblock'?'Blockblock is a two-player 11×11 race with 1, 3 or 10 minute clocks.':'Chkobba supports 2 players.';}));
 window.addEventListener('load',async()=>{
- const params=new URLSearchParams(location.search),chessInvite=params.get('chess'),q=params.get('room'),game=params.get('game');
+ const params=new URLSearchParams(location.search),chessInvite=params.get('chess'),q=params.get('room'),game=params.get('game');if(params.get('blockblock')||localStorage.getItem('blockblock_session'))return;
  if(chessInvite){document.querySelector('[data-game="chess"]').click();$('roomcode').value=chessInvite.toUpperCase();return;}
  if(q){$('roomcode').value=q.toUpperCase();if(game==='rummy'||game==='kharbga'||game==='chess'||game==='domino')document.querySelector('[data-game="'+game+'"]').click();return;}
  const savedChess=localStorage.getItem('chess_session');
@@ -386,4 +401,4 @@ setInterval(chessTick,250);
 
 
 
-</script><script src="./rummy.js"></script><script src="./kharbga.js"></script><script src="./domino.js"></script></body></html>
+</script><script src="./rummy.js"></script><script src="./kharbga.js"></script><script src="./domino.js"></script><script type="module" src="./blockblock.mjs"></script></body></html>

@@ -1,9 +1,12 @@
-CREATE OR REPLACE FUNCTION public.chess_game_action(p_code text, p_token text, p_expected_version integer, p_action text, p_accept boolean DEFAULT false, p_claim_valid boolean DEFAULT false)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+create or replace function public.chess_game_action(
+  p_code text, p_token text, p_expected_version integer,
+  p_action text, p_accept boolean default false, p_claim_valid boolean default false
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $$
 declare
   r public.chk_rooms%rowtype;
   pl public.chk_players%rowtype;
@@ -59,4 +62,4 @@ begin
     ) where id=r.id;
   return jsonb_build_object('status',new_status,'result',new_result,'draw_offer_by',new_offer,'version',g.version+1);
 end;
-$function$
+$$;

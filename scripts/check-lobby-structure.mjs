@@ -46,7 +46,7 @@ if (formOpen < dominoClose || formOpen < rummyOpen) {
 for (const id of ["create", "join", "nickname", "roomcode"]) {
   if (!html.includes(`id="${id}"`)) throw new Error(`Missing shared lobby control: ${id}`);
 }
-for (const game of ["chkobba", "rummy", "kharbga", "chess", "domino"]) {
+for (const game of ["chkobba", "rummy", "kharbga", "chess", "domino", "blockblock"]) {
   if (!html.includes(`data-game="${game}"`)) throw new Error(`Missing game selector: ${game}`);
 }
 const kharbga = readFileSync(new URL("../kharbga.js", import.meta.url), "utf8");
@@ -59,6 +59,8 @@ const requiredRoutes = [
   ["Rummy join", "rpc('rummy_join_room'"],
   ["Domino join", "rpc('domino_join_room'"],
   ["Chess join", "chessJoin()"],
+  ["Blockblock create", "window.blockblockCreate()"],
+  ["Blockblock join", "window.blockblockJoin()"],
   ["Chess Edge Function", "functions.invoke('chess'"],
 ];
 for (const [label, fragment] of requiredRoutes) {
@@ -71,8 +73,10 @@ for (const fragment of [
 ]) {
   if (!kharbga.includes(fragment)) throw new Error(`Kharbga room handler is not wired: ${fragment}`);
 }
-for (const script of ['src="./rummy.js"', 'src="./kharbga.js"', 'src="./domino.js"']) {
+if (!html.includes('id="blockblockOptions"')) throw new Error("Missing Blockblock clock selector.");
+if (!html.includes('href="./blockblock.css"')) throw new Error("Missing Blockblock styles.");
+for (const script of ['src="./rummy.js"', 'src="./kharbga.js"', 'src="./domino.js"', 'src="./blockblock.mjs"']) {
   if (!html.includes(script)) throw new Error(`Missing game script: ${script}`);
 }
-console.log("Room routing check passed for Chkobba, Rummy, Kharbga, Chess, and Domino.");
+console.log("Room routing check passed for Chkobba, Rummy, Kharbga, Chess, Domino, and Blockblock.");
 console.log("Lobby structure check passed: every game can access the shared room controls.");
