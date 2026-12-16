@@ -30,14 +30,14 @@ label{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}select{w
  </div>
  <div class="board-wrap"><div id="board" class="board" role="grid" aria-label="11 by 11 Blockblock board"></div></div>
  <div id="status" class="status" role="status">White to move.</div>
- <div class="actions"><button id="moveMode" class="primary">Move pawn</button><button id="resign">Resign</button><button id="reset2">Restart</button></div>
+ <div class="actions"><button id="moveMode" class="primary">Move pawn</button><button id="placeMode">Place tile</button><button id="rotateTile">Rotate</button><button id="resign">Resign</button><button id="reset2">Restart</button></div>
 </section>
 <aside class="panel side">
  <label for="clockSelect">Clock per player</label><select id="clockSelect"><option value="1">1 minute · Bullet</option><option value="3" selected>3 minutes · Blitz</option><option value="10">10 minutes · Rapid</option></select>
  <h3 style="margin:18px 0 5px">Your hand</h3><div id="hand" class="cards"></div>
  <p id="handCaption" class="note">Cards are private to the active player in this local pass-and-play preview.</p>
- <div class="notice"><strong>Card placement is not enabled yet.</strong><br>The official rules describe six tile types, but their exact footprints and blocked movement lanes must be verified from the reference game before they can be implemented accurately.</div>
- <p class="note">Choose <b>Move pawn</b>, then tap a highlighted square. Pawns move orthogonally, jump over an adjacent opponent when possible, and detour sideways when a straight jump is blocked.</p>
+ <div class="notice"><strong>Provisional card geometry is enabled.</strong><br>The six card footprints and unified movement/build grid are working assumptions. They are centralized in the rules engine and can be replaced when clearer reference material is available.</div>
+ <p class="note">Choose <b>Move pawn</b> and tap a highlighted square, or select a card and use <b>Place tile</b>. Rotate the selected tile and tap a highlighted placement origin. Both players must retain a route to their goal.</p>
  <p class="note">This preview uses the rules engine directly. It is not connected to room codes, Supabase Realtime, or the live website.</p>
 </aside>
 </div></main>
